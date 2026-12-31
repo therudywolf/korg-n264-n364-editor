@@ -5,9 +5,11 @@
 [![CI](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml)
 [![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-435baf)](LICENSE)
 
-Edit Programs and Combinations, compare banks and keep a SysEx library for the
-Korg N264 and N364. Work from files without a synthesizer, or use the optional
-MIDI interface in the desktop editor. **Alpha · available from source.**
+Edit Korg N264 and N364 banks, compare patches and move a Combi with the
+Programs its eight timbres use. Work offline from files or enable MIDI in
+the standard desktop editor. **Alpha · available from source.**
+
+[Try it without hardware](#try-it-without-hardware) · [Transfer a Combi](#transfer-a-combi) · [File formats](docs/SYSEXDB.md#editing-an-existing-pcg)
 
 ![Program editor with library, envelopes and parameter controls](docs/img/editor.png)
 
@@ -28,15 +30,7 @@ MIDI interface in the desktop editor. **Alpha · available from source.**
 **Keep the original file.** For a supported 69,416-byte PCG, open one file at
 a time and export to a new name. The editor preserves Global and both Drum
 sections and verifies the copy. A new container without those sections
-requires confirmation. Combi program numbers stay unchanged when you move a
-patch, so check the references. All-Data in the catalog is preview-only.
-[File limits and transfer rules](docs/SYSEXDB.md#editing-an-existing-pcg)
-
-## What stays out of Git
-
-Keep factory and personal banks, device captures, third-party manuals, `pcg.h`,
-`.env` files and logs out of the repository. Tests generate examples in memory.
-Dependencies and build output stay under `node_modules/`, `out/` and `dist/`.
+requires confirmation. All-Data in the catalog is preview-only.
 
 ## Try it without hardware
 
@@ -59,16 +53,31 @@ npm run preview:offline
    The 13 examples are generated locally. No account or network is needed.
 2. Select **Открыть в редакторе** (open in editor), then **Открыть документ**
    (open document). Edit the new document without changing your library.
-3. Check one patch, choose **Review transfer** and compare the target slot.
-   **Add** inserts a patch. **Replace** requires explicit consent. Close the
-   catalog to undo or redo the whole transfer in the main editor.
-4. **Save copy…** saves the separate bank. **Export Library** writes the
-   current library. Neither operation sends data to the instrument.
+3. In **Combis**, check a patch and click **Review transfer**. Compare the
+   incoming patch and its Programs with your library in the main window.
+4. Use **Save copy…** for the separate document or **Export Library** for
+   the main library. A transfer alone does not save a file or send MIDI.
 
 For a browser-only preview, open `out/catalog/index.html` after building.
 For the optional simulated sign-in, run `npm run preview:mock`. This adds
 **SysexDB Mock** for one launch and forces file mode. The service is simulated
 in memory. There is no live SysexDB connection. [Catalog guide](docs/SYSEXDB.md)
+
+## Transfer a Combi
+
+| Mode | What happens in the main library |
+|---|---|
+| **Keep numbers** (default) | Copies the checked patches as they are. Flags missing or different Programs at the original addresses. |
+| **Include linked Programs** | Checks all eight timbres. Reuses identical Programs, proposes free slots and updates references in the incoming Combis. Requires the source Programs. |
+
+Click a timbre in linked mode to jump to its Program. Review the slot, name,
+changed bytes and any other Combis that use that slot. A loaded patch counts
+as occupied even if it is unnamed. If a section is full, choose replacements
+yourself or cancel.
+
+**Add** appends patches. **Replace** requires a separate checkbox. Changing a
+target clears consent. Close the catalog and use **Undo** or **Redo** once in
+the main window for the whole transfer. [Worked example and limits](docs/SYSEXDB.md#copy-selected-patches-to-the-current-library)
 
 ## Checks and development
 
@@ -80,7 +89,7 @@ npm run lint
 npm run build
 ```
 
-The [test suite](test) has 426 tests across 31 files. It uses synthetic data
+The [test suite](test) has 452 tests across 32 files. It uses synthetic data
 and window doubles. No hardware, real banks or accounts are required.
 [Additional offline checks](docs/SYSEXDB.md#standalone-build-and-checks)
 exercise the built editor. On Windows x64, `npm run package:offline` builds
@@ -92,6 +101,12 @@ a portable folder locally. No signed installer is offered here.
 | Desktop | [Main](src/main) · [Preloads](src/preload) · [Interface](src/renderer) · [Architecture](docs/ARCHITECTURE.md) |
 | Catalog | [Validation](src/shared/sysexdb) · [Window isolation](src/main/sysexdb) · [Mock walkthrough](docs/SYSEXDB-SERVICE-MOCK.md) |
 | Project | [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Security](SECURITY.md) |
+
+### What stays out of Git
+
+Keep factory and personal banks, device captures, third-party manuals, `pcg.h`,
+`.env` files and logs out of the repository. Tests generate examples in memory.
+Dependencies and build output stay under `node_modules/`, `out/` and `dist/`.
 
 ## License and credits
 

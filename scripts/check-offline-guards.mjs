@@ -28,15 +28,15 @@ const helpers = await bundle({
     contents: [
       "export * from './src/shared/sysexdb/synthetic';",
       "export { SyntheticCatalog } from './src/main/sysexdb/catalog';",
+      "export { validateSubmission } from './src/shared/sysexdb/transfer';",
       "export { pcgFixture } from './test/sysexdb/pcgFixture';",
     ].join('\n'),
     resolveDir: process.cwd(),
   },
   format: 'esm',
 });
-const { catalogItems, generateSyx, SyntheticCatalog, pcgFixture } = await import(
-  'data:text/javascript;base64,' + Buffer.from(helpers).toString('base64')
-);
+const { catalogItems, generateSyx, SyntheticCatalog, pcgFixture, validateSubmission } =
+  await import('data:text/javascript;base64,' + Buffer.from(helpers).toString('base64'));
 const fixture = (id) => Buffer.from(generateSyx(catalogItems.find((item) => item.id === id)));
 const pair = fixture(26401);
 const single = pair.subarray(0, 37_493);
@@ -471,7 +471,7 @@ async function offline(editor) {
       fileId: seed.fileId,
       model: seed.model,
       title: seed.title,
-      patches,
+      ...validateSubmission(patches, seed),
     });
     return transfer.promise;
   });
@@ -527,13 +527,15 @@ async function offline(editor) {
   await choose(editor, 'Undo');
   await drain(doc);
   assert.equal(await doc.evaluate(() => window.delays.includes(80)), false);
-  await doc.close();
-
   await present();
   await finish('failed'); // Real main crash handling is exercised in catalogWindow.test.ts.
   await status(editor, 'Offline catalog unavailable');
   await drain(editor);
   same(await save(editor), snapshot, 'library after renderer failure');
+  await linkedPcg(editor, doc, seed);
+  await drain(doc);
+  await drain(editor);
+  await doc.close();
   assert.equal(seen('catalog:openOffline').length, 2);
   assert.equal(await editor.locator('.devicebar select').nth(1).inputValue(), '0');
   assert.deepEqual(await editor.evaluate((i) => window.delays.slice(i), before), []);
@@ -546,6 +548,62 @@ async function offline(editor) {
   );
   console.log(
     'PASS E2: models, preview, edit, cancel, close, transfer, Undo/Redo, crash, timers drained, no output',
+  );
+}
+
+// A full destination needs two manual choices. Compare the entire PCG, including
+// the two name directories and the opaque Global and Drum blocks.
+async function linkedPcg(editor, doc, seed) {
+  const original = Buffer.from(pcgFixture().bytes);
+  await load(editor, 'Linked.PCG', original, 'Loaded PCG');
+  const savePcg = () => save(editor, 'Export .PCG', 'file:exportPcg');
+  same(await savePcg(), original, 'Linked PCG baseline');
+  await choose(doc, 'Combis 200');
+  await press(doc.locator('[data-patch-key="combination:6"]'));
+  await choose(doc, 'Review transfer 1');
+  const dialog = editor.locator('dialog.transfer-dialog[open]');
+  await dialog.waitFor();
+  await choose(dialog, 'Include linked Programs');
+  assert.equal(await dialog.locator('.transfer-error').filter({ hasText: 'No free' }).count(), 2);
+  const apply = dialog.locator('.transfer-confirm');
+  assert(await apply.isDisabled());
+  const dest = dialog.locator('.transfer-target');
+  await change(dest.nth(0), 'A04');
+  await change(dest.nth(1), 'A00');
+  const consent = dialog.locator('.transfer-consent');
+  assert.match(await dialog.locator('.program-impact summary').innerText(), /199 other Combis/);
+  assert(await apply.isDisabled());
+  await press(consent);
+  assert(await apply.isEnabled());
+  await change(dest.nth(1), 'B99');
+  assert(await apply.isDisabled());
+  assert.equal(await consent.isChecked(), false);
+  assert.equal(await dialog.locator('.program-impact').count(), 0);
+  assert.match(await dialog.locator('.link-summary').innerText(), /8 timbres remapped/);
+  await press(consent);
+  await press(apply);
+  await status(doc, 'Copied 2 patches');
+
+  const expected = Buffer.from(original);
+  const prg = Buffer.from(seed.programs[0].raw);
+  prg[50] = 61; // Unsaved edit from E2, intentionally different from the seed.
+  const combo = Buffer.from(seed.combinations[6].raw);
+  for (let t = 0; t < 8; t++) combo[40 + t * 12] = 199;
+  prg.copy(expected, 53016 + 99 * 164);
+  prg.copy(expected, 2088 + 199 * 10, 0, 10);
+  combo.copy(expected, 6776 + 4 * 136);
+  combo.copy(expected, 88 + 4 * 10, 0, 10);
+  same(await savePcg(), expected, 'Linked PCG copy');
+  await choose(editor, 'Undo');
+  same(await savePcg(), original, 'Linked PCG Undo');
+  await choose(editor, 'Redo');
+  same(await savePcg(), expected, 'Linked PCG Redo');
+  await choose(editor, 'Undo');
+  same(await savePcg(), original, 'Linked PCG original');
+  assert.equal(seed.programs[0].raw[50], 0);
+  assert.equal(seed.combinations[6].raw[40], 0);
+  console.log(
+    'PASS linked PCG · full banks, 199 affected Combis, consent reset, A04 + B99, 69,416 bytes, Undo/Redo',
   );
 }
 

@@ -300,6 +300,136 @@ const loadMain = async (args) => {
   return (await editor).page;
 };
 
+// Operate only on isolated in-memory DOMs. The app supplies the real preloads,
+// main broker and document editing code. No screenshots or native input.
+async function linkedTransfer(editor, doc) {
+  const change = async (control, value) => {
+    await control.evaluate((element, next) => {
+      if (element.disabled || element.closest('[inert]')) throw Error('Disabled control');
+      const select = element instanceof HTMLSelectElement;
+      const proto = select ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(element, next);
+      element.dispatchEvent(new Event(select ? 'change' : 'input', { bubbles: true }));
+    }, String(value));
+    assert.equal(await control.inputValue(), String(value));
+  };
+  const selects = (page) =>
+    page
+      .locator('.param-row')
+      .filter({ hasText: /Timbre \d Program/ })
+      .locator('select');
+  const numbers = (page) =>
+    selects(page).evaluateAll((controls) => controls.map((el) => Number(el.value)));
+  const mark = doc.locator('[data-patch-key="combination:2"]');
+  const review = editor.locator('dialog.transfer-dialog[open]');
+  const target = (i) => review.locator('[data-program="' + i + '"]');
+  const confirm = review.locator('.transfer-confirm');
+  const consent = review.locator('.transfer-consent');
+  const actions = async () => {
+    await choose(doc, 'Review transfer 1');
+    await review.waitFor();
+    assert.equal(await review.locator('.transfer-row').count(), 1);
+    await has(review, '3 missing or different');
+    await choose(review, 'Include linked Programs');
+    await has(review, '1 reused');
+    assert.equal(await review.locator('.linked-badge').count(), 3);
+    assert.deepEqual(
+      await review.locator('.transfer-target').evaluateAll((els) => els.map((el) => el.value)),
+      ['A00', 'A01', 'A00', 'A02'],
+    );
+  };
+
+  await choose(doc, 'Combis 200');
+  await press(doc.locator('.patchlist .pname').nth(2));
+  await choose(doc, 'Timbres');
+  assert.equal(await selects(doc).count(), 8);
+  await change(selects(doc).nth(0), 7);
+  await change(selects(doc).nth(2), 199);
+  const original = [7, 0, 199, 0, 0, 0, 0, 0];
+  assert.deepEqual(await numbers(doc), original);
+  await press(mark);
+  await actions();
+  for (const [width, height] of [
+    [1080, 640],
+    [800, 570],
+    [1320, 720],
+  ]) {
+    await editor.setViewportSize({ width, height });
+    assert(
+      await review.evaluate((dialog) => {
+        const area = dialog.getBoundingClientRect();
+        const list = dialog.querySelector('.transfer-list');
+        const footer = dialog.querySelector('footer').getBoundingClientRect();
+        return (
+          area.left >= 0 &&
+          area.right <= innerWidth &&
+          area.top >= 0 &&
+          footer.bottom <= innerHeight &&
+          dialog.scrollWidth <= dialog.clientWidth + 1 &&
+          list.scrollWidth <= list.clientWidth + 1 &&
+          list.clientHeight >= 120 &&
+          dialog.scrollHeight <= dialog.clientHeight + 1
+        );
+      }),
+      'Transfer review overflow at ' + width,
+    );
+  }
+  await press(review.locator('.link-route').first());
+  assert.equal(await target(7).evaluate((el) => el === document.activeElement), true);
+  await change(target(0), 'A00');
+  // Both colliding slots and the gap left before A02 must be resolved.
+  const problems = review.locator('.transfer-error');
+  assert.equal(await problems.filter({ hasText: 'Multiple patches' }).count(), 2);
+  assert.equal(await problems.filter({ hasText: 'gaps' }).count(), 1);
+  assert(await confirm.isDisabled());
+  await change(target(7), 'A01');
+  assert(await confirm.isDisabled());
+  await press(consent);
+  assert(await confirm.isEnabled());
+  await change(target(7), 'A02');
+  assert(await confirm.isDisabled());
+  await change(target(199), 'A01');
+  assert.equal(await consent.isChecked(), false);
+  await press(consent);
+  await choose(review, 'Keep numbers');
+  await choose(review, 'Include linked Programs');
+  assert.equal(await consent.count(), 0);
+  await choose(review, 'Cancel');
+  await has(doc, 'Transfer cancelled');
+  assert(await mark.isChecked());
+  await has(editor, 'Programs 1');
+  await has(editor, 'Combis 0');
+
+  await actions();
+  await change(target(0), 'A02');
+  await change(target(199), 'A01');
+  await has(review, '8 timbres remapped');
+  await press(review.locator('.transfer-details').first());
+  await has(review.locator('.transfer-diff'), 'Timbre 1 Program');
+  await choose(review, 'Add 3');
+  await has(doc, 'Copied 3 patches');
+  assert.equal(await mark.isChecked(), false);
+  assert.deepEqual(await numbers(doc), original);
+  await has(editor, 'Programs 3');
+  await choose(editor, 'Combis 1');
+  await press(editor.locator('.patchlist .pname').first());
+  await choose(editor, 'Timbres');
+  const remapped = [0, 2, 1, 2, 2, 2, 2, 2];
+  assert.deepEqual(await numbers(editor), remapped);
+  await choose(editor, 'Undo');
+  await has(editor, 'Programs 1');
+  await has(editor, 'Combis 0');
+  await choose(editor, 'Redo');
+  await has(editor, 'Programs 3');
+  await has(editor, 'Combis 1');
+  await choose(editor, 'Timbres');
+  assert.deepEqual(await numbers(editor), remapped);
+  assert.deepEqual(await numbers(doc), original);
+  console.log(
+    'PASS linked transfer · 3 Programs, exact reuse, choice, conflict, cancel, 8 remapped timbres, Undo/Redo, 3 sizes',
+  );
+}
+
 try {
   const regular = await loadMain(['--no-midi']);
   await has(regular, 'File mode · MIDI disabled');
@@ -487,6 +617,8 @@ try {
   console.log(
     'PASS editor · toolbar 1080/1320, clean reopen, crash, document survives, reviewed A07 → A00, Undo/Redo',
   );
+  await linkedTransfer(editor, doc.page);
+  assert.equal(calls.filter((key) => key === 'document:review').length, 3);
   assert.equal(seen.size, 10);
   if (packaged) assert.deepEqual([...seen].sort(), [...inputs.keys()].sort());
   assert.deepEqual(errors, []);

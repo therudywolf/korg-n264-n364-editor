@@ -4,15 +4,17 @@ import type { Patch } from '../../shared/korg/model';
 import type { TransferResult } from '../../shared/sysexdb/desktop';
 import {
   applyTransfer,
+  includeDependencies,
   type TransferOffer,
   type TransferPatch,
 } from '../../shared/sysexdb/transfer';
+import type { TransferDecision } from '../../shared/sysexdb/programLinks';
 import type { HistorySnapshot } from '../types';
 import { TransferDialog } from './TransferDialog';
 
 type Status = (message: string) => void;
 
-function transferStatus(result: TransferResult, total: number) {
+function transferStatus(result: TransferResult, total: number, hasCombi: boolean) {
   switch (result) {
     case 'busy':
       return 'Editor busy. Finish other reviews or editor operations and turn Live edit off.';
@@ -23,6 +25,9 @@ function transferStatus(result: TransferResult, total: number) {
     case 'stale':
       return 'Preview expired or library changed. Review the selection again.';
     default:
+      if (hasCombi) {
+        return `Copied ${result} ${result === 1 ? 'patch' : 'patches'} to the current library. Use Undo in the main editor.`;
+      }
       return (
         'Copied ' +
         result +
@@ -75,9 +80,15 @@ export function useDocumentTransfer(
     setPending(true);
     setStatus('Review the selected patches in the main editor.');
     try {
-      const result = await api.review(payload);
+      const result = await api.review(includeDependencies(payload, programs));
       if (typeof result === 'number') setMarked(new Set());
-      setStatus(transferStatus(result, payload.length));
+      setStatus(
+        transferStatus(
+          result,
+          payload.length,
+          payload.some((p) => p.kind === 'combination'),
+        ),
+      );
     } catch {
       setStatus('The transfer could not be completed. Check the current library.');
     } finally {
@@ -153,13 +164,13 @@ export function LibraryTransfer(props: Destination) {
   if (!review) return null;
   const { offer, before } = review;
 
-  async function decide(targets?: number[]) {
+  async function decide(choice?: TransferDecision) {
     if (deciding.current || active.current !== review) return;
     deciding.current = true;
     setBusy(true);
     let response: TransferResult = 'cancelled';
     try {
-      if (!targets) return;
+      if (!choice) return;
       response = 'stale';
       if (!(await window.api.replyToTransfer(offer.id, 'commit')) || active.current !== review)
         return;
@@ -171,11 +182,11 @@ export function LibraryTransfer(props: Destination) {
         owner.blocked() ||
         live.programs !== before.programs ||
         live.combis !== before.combis ||
-          live.global !== before.global ||
-          live.pcg !== before.pcg
+        live.global !== before.global ||
+        live.pcg !== before.pcg
       )
         return;
-      const next = applyTransfer(offer, before.programs, before.combis, targets);
+      const next = applyTransfer(offer, before.programs, before.combis, choice);
       const changed =
         next.programs.filter((patch, i) => patch !== live.programs[i]).length +
         next.combis.filter((patch, i) => patch !== live.combis[i]).length;
@@ -202,7 +213,7 @@ export function LibraryTransfer(props: Destination) {
       programs={before.programs}
       combis={before.combis}
       onCancel={() => void decide()}
-      onConfirm={(targets) => void decide(targets)}
+      onConfirm={(choice) => void decide(choice)}
       busy={busy}
     />
   );

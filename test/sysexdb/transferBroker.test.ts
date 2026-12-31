@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TransferBroker } from '../../src/main/sysexdb/transferBroker';
 import type { DocumentSeed } from '../../src/main/sysexdb/catalog';
 import { Events } from '../../src/shared/ipc';
-import { PROGRAM_SIZE } from '../../src/shared/korg/paramMap';
+import { COMBI_SIZE, PROGRAM_SIZE } from '../../src/shared/korg/paramMap';
 
 function windowDouble() {
   const webContents = Object.assign(new EventEmitter(), {
@@ -34,7 +34,7 @@ function setup() {
     broker.request(source as unknown as BrowserWindow, seed, payload);
   const send = owner.webContents.send;
   const id = () => send.mock.calls[0][1].id;
-  return { owner, source, broker, busy, present, resume, request, send, id, selection };
+  return { owner, source, broker, busy, present, resume, request, send, id, selection, seed };
 }
 
 afterEach(() => vi.useRealTimers());
@@ -76,6 +76,27 @@ describe('Document transfer broker', () => {
     expect(source.listenerCount('closed')).toBe(0);
   });
 
+  it('checks the exact linked set and accepts a count including dependent Programs', async () => {
+    const { broker, request, selection, seed, send, id } = setup();
+    seed.combinations.push({
+      kind: 'combination',
+      index: 0,
+      name: 'Mix',
+      raw: new Uint8Array(COMBI_SIZE),
+    });
+    const patches = [{ kind: 'combination', index: 0, raw: Array<number>(COMBI_SIZE).fill(0) }];
+    expect(await request(patches)).toBe('unavailable');
+    expect(send).not.toHaveBeenCalled();
+    const result = request({ patches, dependencies: selection });
+    selection[0].raw.fill(0);
+    expect(send.mock.calls[0][1].dependencies[0].raw[0]).toBe(77);
+    expect(broker.reply(id(), 'review')).toBe(true);
+    expect(broker.reply(id(), 'commit')).toBe(true);
+    expect(broker.reply(id(), 3)).toBe(false);
+    expect(broker.reply(id(), 2)).toBe(true);
+    expect(await result).toBe(2);
+  });
+
   it('checks activity on request, review and commit', async () => {
     const { busy, broker, request, id, send, resume } = setup();
     busy.mockReturnValueOnce(true);
@@ -98,6 +119,7 @@ describe('Document transfer broker', () => {
     'close source',
     'close editor',
     'reload source',
+    'source renderer gone',
     'reload editor',
     'renderer gone',
     'timeout',
@@ -115,6 +137,9 @@ describe('Document transfer broker', () => {
         break;
       case 'reload source':
         source.webContents.emit('did-start-loading');
+        break;
+      case 'source renderer gone':
+        source.webContents.emit('render-process-gone');
         break;
       case 'reload editor':
         owner.webContents.emit('did-start-loading');

@@ -2,7 +2,7 @@ import type { BrowserWindow } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { Events } from '../../shared/ipc';
 import type { TransferResult } from '../../shared/sysexdb/desktop';
-import { validateSelection, type TransferOffer } from '../../shared/sysexdb/transfer';
+import { validateSubmission, type TransferOffer } from '../../shared/sysexdb/transfer';
 import type { DocumentSeed } from './catalog';
 
 export type RequestTransfer = (
@@ -49,7 +49,7 @@ export class TransferBroker {
         fileId,
         title,
         model,
-        patches: validateSelection(selection, seed),
+        ...validateSubmission(selection, seed),
       };
     } catch {
       return 'unavailable';
@@ -64,6 +64,7 @@ export class TransferBroker {
         clearTimeout(timer);
         source.removeListener('closed', abort);
         sourceContents.removeListener('did-start-loading', abort);
+        sourceContents.removeListener('render-process-gone', abort);
         owner.removeListener('closed', abort);
         contents.removeListener('did-start-loading', abort);
         contents.removeListener('render-process-gone', abort);
@@ -83,7 +84,7 @@ export class TransferBroker {
       const transaction: Pending = {
         id: offer.id,
         source,
-        count: offer.patches.length,
+        count: offer.patches.length + (offer.dependencies?.length ?? 0),
         phase: 'proposed',
         expires: Date.now() + lifetime,
         finish,
@@ -93,6 +94,7 @@ export class TransferBroker {
       const sourceContents = source.webContents;
       source.once('closed', abort);
       sourceContents.once('did-start-loading', abort);
+      sourceContents.once('render-process-gone', abort);
       owner.once('closed', abort);
       contents.once('did-start-loading', abort);
       contents.once('render-process-gone', abort);

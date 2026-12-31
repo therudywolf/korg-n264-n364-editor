@@ -2,7 +2,7 @@
   "name": "n364-editor-librarian",
   "private": true,
   "version": "0.1.0",
-  "description": "Desktop MIDI editor and SysEx librarian for the Korg N264/N364 workstations (Electron, React, TypeScript).",
+  "description": "Editor and SysEx librarian for Korg N264/N364 with offline bank editing, Combi and Program transfer previews, and MIDI support.",
   "author": "Rudy Wolf (https://github.com/therudywolf)",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {

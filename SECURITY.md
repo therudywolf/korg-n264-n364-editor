@@ -3,21 +3,25 @@
 **[English](#english) | [Русский](#русский)**
 
 <a name="english"></a>
+
 ## English
 
-Report security issues privately, not in a public issue: GitHub security advisory
-for this repository, or e-mail itsrudywolf@gmail.com / Telegram t.me/rudy_wolf.
-Say what and where (file, version) and how to reproduce. No real tokens, keys
-or personal data in the report.
+[Report a vulnerability privately on GitHub](https://github.com/therudywolf/korg-n264-n364-editor/security/advisories/new)
+or open **Security > Report a vulnerability** in this repository.
 
-The repository holds no secrets; a gitleaks pre-commit hook is configured.
+Include the app version or commit, operating system, affected feature and the
+smallest steps that reproduce the problem. Use synthetic data. Leave out real
+banks, credentials, personal details and logs containing local paths. Please
+keep the details out of public issues and pull requests until a fix is ready.
 
 <a name="русский"></a>
+
 ## Русский
 
-О проблемах безопасности пишите лично, не в открытый issue: security advisory
-этого репозитория, почта itsrudywolf@gmail.com или Telegram t.me/rudy_wolf.
-Укажите что и где (файл, версия) и как воспроизвести. Реальные токены, ключи
-и личные данные в сообщение не вкладывайте.
+[Сообщить об уязвимости приватно через GitHub](https://github.com/therudywolf/korg-n264-n364-editor/security/advisories/new)
+можно и со страницы репозитория в разделе **Security > Report a vulnerability**.
 
-В репозитории нет секретов; настроен pre-commit хук gitleaks.
+Укажи версию приложения или коммит, операционную систему, затронутую функцию
+и краткие шаги для воспроизведения на синтетических данных. Убери из отчёта
+настоящие банки, пароли, ключи, личные данные и журналы с локальными путями.
+До выхода исправления не раскрывай подробности в публичных issues и pull requests.

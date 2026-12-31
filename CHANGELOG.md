@@ -6,6 +6,22 @@ Dates before December 2026 refer to private development; the public history star
 
 ## [Unreleased]
 
+### 2026-12-31 · Linked Combi transfer
+
+- Added **Include linked Programs** to the transfer preview. Reuse matching
+  patches, fill free slots and remap the eight incoming timbre references.
+  The default **Keep numbers** mode flags missing or different Programs.
+- Show other Combis that use a destination Program. Full sections require
+  manual choices in linked mode. A changed target clears replacement consent.
+  One Undo or Redo covers both sections.
+- Tested synthetic transfers from isolated documents, including a full PCG,
+  cancellation, window failure and byte-for-byte recovery. Updated both
+  quick starts and the portable guide. Private reports now use GitHub's
+  reporting form without direct contact details.
+- To keep the previous behavior, use **Keep numbers**. The previous source
+  revision is [dff8439](https://github.com/therudywolf/korg-n264-n364-editor/commit/dff8439f06a431832192eccfb8e922d75762c566).
+  Native file dialogs on a clean Windows x64 machine remain to be checked.
+
 ### 2026-12-31 · Offline bank editing
 
 - Added an offline catalog with 13 synthetic examples, strict whole-file

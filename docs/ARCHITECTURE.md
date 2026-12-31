@@ -65,6 +65,20 @@ sender and selection. The [validator](../src/shared/sysexdb) checks the entire
 file before the user can open a document. All-Data is preview-only. A document
 has its own history. The main editor checks proposed changes and requires
 replacement consent before applying a batch as one undoable edit.
+
+The [transfer broker](../src/main/sysexdb/transferBroker.ts) accepts the
+checked patches and the exact set of additional source Programs referenced
+by their eight timbres. It validates source slots, lengths, byte ranges
+and uniqueness against the document. The source receives a result code or a
+count. It never receives the destination library.
+
+The [link planner](../src/shared/sysexdb/programLinks.ts) reserves exact
+matches, assigns free slots and remaps copies of incoming Combis. The
+[transfer preview](../src/shared/sysexdb/transfer.ts) compares the projected
+patches with the current library. Changing a target clears consent. The
+destination rejects a stale snapshot and applies both sections in one history
+entry. No file or device operation is part of that transaction.
+
 [File and transfer rules](SYSEXDB.md#copy-selected-patches-to-the-current-library)
 
 `--no-midi`, the file-only package and the mock flag disable the native MIDI

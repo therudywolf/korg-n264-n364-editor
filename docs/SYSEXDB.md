@@ -104,30 +104,72 @@ preview-only. Invalid items and the standalone HTML have no editor action.
 
 ## Copy selected patches to the current library
 
-1. In a separate document, check individual rows or use **All visible** after filtering
-   by name or address such as `A07` in the active bank. Switching A/B or Programs/Combis
-   keeps the selection. **Clear** unchecks all sections. Editing a row and checking it
-   are independent. **Review transfer** captures the latest edits, including unsaved ones.
-2. The main editor shows a preview. Compare the current and incoming names. Click the
-   byte count to inspect offsets, raw bytes and decoded parameters. Expand a name to
-   see its changed bytes. Local edits, uncertain parameter mappings and conflicts
-   have text labels. Identical patches are skipped.
-3. Keep the proposed destinations or type A00–B99. The arrow keys step by one slot.
-   The editor keeps existing addresses by default and appends missing slots in source
-   order within each section. An empty section starts at A00. Targets must be unique
-   within a section and additions must leave no gaps. **Reset targets** restores defaults.
-4. For replacements, check the consent box before clicking **Replace**. Editing a
-   destination clears consent. **Add** alone only appends patches. **Cancel** or Escape
-   leaves the library and history intact and keeps the checks in the document.
-5. The catalog reappears if it was open. Close it to work in the main editor.
-   Use **Undo** (Ctrl+Z) or **Redo** (Ctrl+Y) there for the entire batch, including
-   both sections. Use the editor's export commands to save the result to disk.
+In a separate document, check the patches you want. **All visible** follows
+the current filter and bank half. Switching A/B or Programs/Combis keeps the
+selection. **Clear** unchecks both sections. **Review transfer** captures the
+current edits, including unsaved edits to linked Programs.
 
-The source document, its saved state and its history stay independent. A replacement
-retains the destination's original Revert baseline. Combi program numbers stay as
-stored in the source. Review dependencies manually, especially after changing slots.
-No linked programs are added automatically. Global and trailing data stay untouched.
-No file is written and no MIDI message is sent by the transfer.
+### Choose how to handle the Programs
+
+- **Keep numbers** is the default. Only checked patches are copied. The Combi
+  keeps its original Program numbers even if a checked Program moves. The
+  preview compares those numbers with the Programs that would be there after
+  the transfer. Missing, unknown and different links are labeled.
+- **Include linked Programs** is available when the document supplies every
+  referenced Program and all eight numbers are in A00-B99. It follows all
+  eight timbres, including quiet ones. The fields use the editor's X3 reference
+  map. The editor makes no assumptions about unverified mute or channel flags.
+  A Combi-only file can use **Keep numbers**.
+
+### Example with three Programs
+
+Suppose the first and third timbres use A07 and B99, and the other six use
+A00. The destination contains just one Program, a byte-for-byte copy of the
+source A07 in slot A00. With no Programs explicitly checked, the linked
+preview proposes the following.
+
+| Timbres | Source Program | Destination | Action |
+|---|---|---|---|
+| 1 | A07 | A00 | Reuse the identical Program |
+| 2, 4, 5, 6, 7, 8 | A00 | A01 | Add once for all six timbres |
+| 3 | B99 | A02 | Add to the next free slot |
+
+One new Combi and two new Programs make **three changes**. The reused
+Program is untouched. Click a link to jump to its target. Swap A01 and A02
+in the preview to see the eight references update. Until both entries are
+valid, the editor blocks the transfer.
+
+### Review and confirm
+
+1. Compare names, local edits and actions. Open a byte count for raw values
+   and decoded parameters. Expand a name for individual bytes. Expand the
+   warning under a Program to see other destination Combis that use its slot,
+   including a previously empty slot.
+2. In linked mode the editor reserves identical patches at their original
+   addresses first, then searches for identical bytes elsewhere. It checks
+   Combis after remapping. The same source Program appears only once across
+   selections and dependencies. Distinct slots stay independent.
+3. Free slots start at the end of each loaded section. A zeroed or unnamed
+   patch is occupied. No replacement is chosen automatically in linked mode.
+   If a section is full and nothing matches, enter a target or cancel.
+   In **Keep numbers**, occupied original addresses are proposed first.
+4. Type A00-B99 or use the arrow keys. Targets must be unique within a section
+   and additions cannot leave gaps. A Program edit recalculates automatic Combi
+   suggestions and preserves manual Combi choices. **Reset targets** restores
+   the current mode's defaults. Switching modes discards manual targets.
+5. Click **Add** for additions. To replace patches, check the consent box
+   and click **Replace**. Changing the mode or a target clears consent.
+   **Cancel** or Escape leaves the library and history intact and keeps the
+   document selection. An all-identical transfer creates no history entry.
+6. Close the catalog if it reappears. Use **Undo** (Ctrl+Z) or **Redo** (Ctrl+Y)
+   once in the main editor for the entire transfer. Save the main library
+   explicitly with the editor's export commands.
+
+Only incoming Combi references are rewritten. Existing Combis keep their
+bytes, but changing a Program they reference may change their sound. The source
+document keeps its own history. Replacements retain the destination's original
+Revert baseline. Global and Drum data stay intact. The transfer writes no file
+and sends no MIDI.
 
 ## What to try
 

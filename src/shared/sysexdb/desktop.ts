@@ -1,5 +1,5 @@
 import type { DocumentSeed, Request, Reply } from '../../main/sysexdb/catalog';
-import type { TransferOffer, TransferPatch } from './transfer';
+import type { TransferOffer, TransferSubmission } from './transfer';
 
 /** A positive count is an acknowledged change in the destination renderer. */
 export type TransferResult = number | 'busy' | 'stale' | 'cancelled' | 'unavailable';
@@ -18,6 +18,6 @@ export interface DocumentEdits {
 export interface BankDocumentApi {
   load(): Promise<DocumentSeed>;
   ready(): void;
-  review(patches: TransferPatch[]): Promise<TransferResult>;
+  review(selection: TransferSubmission): Promise<TransferResult>;
   save(edits: DocumentEdits): Promise<'saved' | 'cancelled' | 'failed'>;
 }

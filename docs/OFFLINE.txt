@@ -12,8 +12,15 @@ N364 Offline 0.1.0  •  Windows x64  •  Korg N264/N364
    All-Data доступен только для просмотра в каталоге.
 2. Отредактируй имя двойным щелчком. Флажками отметь нужные патчи.
    Нажми Review transfer. В основной библиотеке проверь адреса и отличия.
-3. Подтверди Add или дай согласие на замену и нажми Replace.
-   Проверь связи Combi с Program вручную. Номера программ сохраняются.
+3. Для Combi выбери способ переноса.
+   Keep numbers оставляет исходные номера и копирует только отмеченные патчи.
+   Include linked Programs проверяет 8 тембров и добавляет нужные Program.
+   Нажми на тембр, чтобы перейти к связанной программе. Редактор использует
+   точные совпадения и предлагает свободные слоты. Без полного набора
+   исходных Program доступен только первый режим.
+   Если места нет, выбери слот A00-B99 вручную или отмени перенос.
+   Проверь, какие ещё Combi используют этот слот. Нажми Add для добавления
+   или дай согласие на замену и нажми Replace. Смена слота сбросит согласие.
 4. Закрой каталог. В основном редакторе Ctrl+Z и Ctrl+Y отменяют и возвращают
    всю операцию. Сохрани результат через Export Library до закрытия редактора.
    Save copy… сохраняет отдельно открытый банк. Автосохранения нет.
@@ -53,8 +60,14 @@ Hardware compatibility has not been tested.
    All-Data supports preview only in the catalog.
 2. Double-click a name to edit it. Check the patches you want and select
    Review transfer. Check the targets and differences in the main editor.
-3. Choose Add or confirm the replacements and choose Replace. Check Combi
-   references manually. Their original program numbers are retained.
+3. For a Combi, choose how to handle its Programs.
+   Keep numbers copies only checked patches with their original references.
+   Include linked Programs follows all 8 timbres and brings their Programs.
+   Click a timbre to jump to its Program. The editor reuses exact matches
+   and proposes free slots. The linked mode needs all source Programs.
+   If a section is full, enter an address from A00 to B99 or cancel.
+   Review other Combis using the slot. Choose Add or approve replacements
+   and choose Replace. Changing a target clears approval.
 4. Close the catalog. In the main editor, Ctrl+Z and Ctrl+Y undo and redo
    the whole batch. Use Export Library before closing to keep the result.
    Save copy… writes the separate bank. There is no autosave.

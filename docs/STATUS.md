@@ -17,8 +17,9 @@ and [third-party credits](../THIRD_PARTY_NOTICES.md).
   [PCG limits](SYSEXDB.md#editing-an-existing-pcg) before combining banks.
 - Open the [13 synthetic examples](SYSEXDB.md) without a network or account.
   Inspect first, open an independent document, then transfer selected patches
-  with a preview and explicit replacement consent. Combi references keep their
-  original numbers. Check the destination Programs before replacing slots.
+  with a preview and explicit replacement consent. [Keep Program numbers or
+  bring linked Programs](SYSEXDB.md#copy-selected-patches-to-the-current-library).
+  Check all eight timbres, reuse exact matches and undo the batch in one step.
 - Try [simulated service access](SYSEXDB-SERVICE-MOCK.md) with
   `npm run preview:mock`. It is disabled by default. There is no live service
   client. Neither catalog sends patches to a MIDI device.
@@ -30,9 +31,9 @@ and [third-party credits](../THIRD_PARTY_NOTICES.md).
 
 | Check | Scope |
 |---|---|
-| Local Vitest run | 426 passing tests in 31 files using synthetic inputs and test doubles |
+| Local Vitest run | 452 passing tests in 32 files using synthetic inputs and test doubles |
 | TypeScript, ESLint, production build | Passed on Windows x64 |
-| `npm run check:guards` and `npm run check:service` | Built UI with isolated browser contexts and substitute Electron windows. Includes timeout boundaries, window loss, import, replacement consent, Undo and Redo |
+| `npm run check:guards` and `npm run check:service` | Built UI with isolated browser contexts and substitute Electron windows. Covers timeout boundaries, window loss, import, eight timbre references, full PCG banks, renewed consent and byte-for-byte Undo/Redo |
 | [Continuous integration](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml) | Build tools on Node 22 (Linux) and 24 (macOS and Windows). Typecheck, lint and tests on Linux. Compile on macOS and Windows. Verify the file-only Windows package without launching it |
 | [Protocol confidence](SYSEX.md) | Earlier author measurements on an N364 cover framing, packing, sizes, All-Data layout and selected parameters. No new hardware validation for this revision |
 

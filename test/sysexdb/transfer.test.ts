@@ -17,6 +17,8 @@ const combinations = parseCombinations(combiRaw);
 const seed = { programs, combinations };
 const item = ({ kind, index, raw }: Patch) => ({ kind, index, raw: Array.from(raw) });
 
+const approved = (targets: number[]) => ({ mode: 'keep' as const, targets, replaceApproved: true });
+
 function offer(...selected: Patch[]): TransferOffer {
   return {
     id: 'test',
@@ -96,7 +98,7 @@ describe('Library transfer planning', () => {
     const plan = planTransfer(request.patches, [], [], targets);
     expect(plan.valid).toBe(false);
     expect(plan.rows.map((r) => !!r.error)).toEqual([true, false, true]);
-    expect(() => applyTransfer(request, [], [], targets)).toThrow();
+    expect(() => applyTransfer(request, [], [], approved(targets))).toThrow();
   });
 
   it('rejects gaps, invalid slot numbers, missing and extra targets atomically', () => {
@@ -105,7 +107,7 @@ describe('Library transfer planning', () => {
       const plan = planTransfer(request.patches, [], [], targets);
       expect(plan.valid).toBe(false);
       expect(plan.rows[1].error).toBeTruthy();
-      expect(() => applyTransfer(request, [], [], targets)).toThrow();
+      expect(() => applyTransfer(request, [], [], approved(targets))).toThrow();
     }
   });
 
@@ -115,7 +117,7 @@ describe('Library transfer planning', () => {
     const plan = planTransfer(request.patches, programs, [], [0]);
     expect(plan).toMatchObject({ valid: false, changed: 0 });
     expect(plan.rows[0]).toMatchObject({ status: 'same', changes: [] });
-    expect(() => applyTransfer(request, programs, [], [0])).toThrow();
+    expect(() => applyTransfer(request, programs, [], approved([0]))).toThrow();
   });
 
   it('reports all differences, preserves the baseline and leaves identical slots alone', () => {
@@ -137,7 +139,7 @@ describe('Library transfer planning', () => {
         { offset: 163, before: 0, after: 255 },
       ],
     });
-    const next = applyTransfer(request, current, [], targets);
+    const next = applyTransfer(request, current, [], approved(targets));
     expect(next.programs[0]).toMatchObject({ name: 'X000', dirty: true, source: 'sysexdb:26401' });
     expect(next.programs[0].originalRaw).toEqual(before.originalRaw);
     expect(next.programs[0].originalRaw).not.toBe(before.originalRaw);
@@ -152,7 +154,7 @@ describe('Library transfer planning', () => {
 
   it('copies the previous raw bytes when there is no baseline and reuses an untouched bank', () => {
     const before = { ...programs[0], originalRaw: undefined };
-    const next = applyTransfer(offer(programs[199]), [before], combinations, [0]);
+    const next = applyTransfer(offer(programs[199]), [before], combinations, approved([0]));
     expect(next.programs[0].originalRaw).toEqual(before.raw);
     expect(next.programs[0].originalRaw).not.toBe(before.raw);
     expect(next.combis).toBe(combinations);

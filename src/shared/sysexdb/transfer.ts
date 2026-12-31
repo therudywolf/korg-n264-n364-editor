@@ -2,6 +2,13 @@ import { ALL_DATA_PATCH_COUNT as SLOTS } from '../korg/allData';
 import type { Patch } from '../korg/model';
 import { COMBI_SIZE, PROGRAM_SIZE } from '../korg/paramMap';
 import { decodeName } from '../korg/text';
+import {
+  incomingPatches,
+  inspectLinks,
+  neededPrograms,
+  type TransferChoice,
+  type TransferDecision,
+} from './programLinks';
 
 export type TransferPatch = {
   kind: 'program' | 'combination';
@@ -9,12 +16,20 @@ export type TransferPatch = {
   raw: number[];
 };
 
+export interface TransferSelection {
+  patches: TransferPatch[];
+  dependencies: TransferPatch[];
+}
+
+export type TransferSubmission = TransferPatch[] | TransferSelection;
+
 export type TransferOffer = {
   id: string;
   fileId: number;
   title: string;
   model: string;
   patches: TransferPatch[];
+  dependencies?: TransferPatch[];
 };
 
 export type TransferRow = {
@@ -96,6 +111,54 @@ export function validateSelection(
   return patches;
 }
 
+// Absent source slots stay visible as unresolved links in the numbers-only preview.
+function availableDependencies(patches: TransferPatch[], programs: Patch[]) {
+  return neededPrograms(patches).filter((index) => Object.hasOwn(programs, index));
+}
+
+/** Send edited copies of referenced Programs only. Never send the whole unselected bank. */
+export function includeDependencies(
+  patches: TransferPatch[],
+  programs: Patch[],
+): TransferSubmission {
+  const required = availableDependencies(patches, programs);
+  if (!required.length) return patches;
+  return {
+    patches,
+    dependencies: required.map((index) => ({
+      kind: 'program',
+      index,
+      raw: Array.from(programs[index].raw),
+    })),
+  };
+}
+
+/** Enforce the exact dependency set at the window boundary before presenting anything. */
+export function validateSubmission(
+  payload: unknown,
+  seed: { programs: Patch[]; combinations: Patch[] },
+): TransferSelection {
+  let selected: unknown = payload;
+  let additional: unknown = [];
+  if (!Array.isArray(payload)) {
+    if (!payload || typeof payload !== 'object' || Reflect.ownKeys(payload).length !== 2) {
+      throw new TypeError('Invalid transfer submission');
+    }
+    selected = field(payload, 'patches');
+    additional = field(payload, 'dependencies');
+  }
+  const patches = validateSelection(selected, seed);
+  const required = new Set(availableDependencies(patches, seed.programs));
+  const entries = checkedArray(additional, required.size, required.size);
+  const dependencies = entries.length ? validateSelection(entries, seed) : [];
+  for (const patch of dependencies) {
+    if (patch.kind !== 'program' || !required.delete(patch.index)) {
+      throw new TypeError('Unexpected linked Program');
+    }
+  }
+  return { patches, dependencies };
+}
+
 /** Existing positions take priority. Append other slots in selection order per kind. */
 export function defaultTargets(
   patches: TransferPatch[],
@@ -142,7 +205,7 @@ export function planTransfer(
       error = 'Fill earlier slots first. A bank cannot contain gaps.';
     } else if (
       target < banks[kind].length &&
-      (before?.kind !== kind || before.raw.length !== raw.length)
+      (before?.kind !== kind || before.index !== target || before.raw.length !== raw.length)
     ) {
       error = 'The target slot does not contain a compatible patch.';
     }
@@ -159,14 +222,31 @@ export function planTransfer(
   return { rows, valid: changed > 0 && rows.every((row) => !row.error), changed };
 }
 
+export function reviewTransfer(
+  offer: TransferOffer,
+  programs: Patch[],
+  combis: Patch[],
+  choice: TransferChoice,
+) {
+  const patches = incomingPatches(offer, choice);
+  const plan = planTransfer(patches, programs, combis, choice.targets);
+  const links = inspectLinks(offer, plan.rows, choice.mode, programs, combis);
+  const supported =
+    choice.mode === 'keep' || (choice.mode === 'linked' && links.total > 0 && !links.missing);
+  return { ...plan, links, valid: plan.valid && supported };
+}
+
 /** Recheck against the current library before creating a single immutable update. */
 export function applyTransfer(
   offer: TransferOffer,
   programs: Patch[],
   combis: Patch[],
-  targets: number[],
+  decision: TransferDecision,
 ): { programs: Patch[]; combis: Patch[] } {
-  const plan = planTransfer(offer.patches, programs, combis, targets);
+  const plan = reviewTransfer(offer, programs, combis, decision);
+  if (decision.replaceApproved !== true && plan.rows.some((row) => row.status === 'replace')) {
+    throw new Error('Review replacements before applying the transfer');
+  }
   if (!plan.valid) throw new Error('Invalid transfer or no changes');
 
   function applyBank(kind: TransferPatch['kind'], current: Patch[]): Patch[] {

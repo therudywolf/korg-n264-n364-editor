@@ -142,7 +142,7 @@ export function DocumentBar({
             className="review-transfer"
             disabled={busy || !selectedCount}
             onClick={onTransfer}
-            title="Review selected patches across Programs and Combis"
+            title="Preview selected patches and optionally include the Programs used by each Combi"
           >
             Review transfer <span className="transfer-count">{selectedCount}</span>
           </button>
