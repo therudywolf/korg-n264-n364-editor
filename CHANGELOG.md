@@ -29,6 +29,11 @@ Dates before December 2026 refer to private development; the public history star
   `npm ci` to obtain the locked Electron runtime. Offline preview and packaging
   still avoid automatic downloads. CI prepares the runtime explicitly on
   Windows and uses pinned actions with a Node 24 runtime.
+- Merged #5 for `minimatch` and `js-yaml`. Updated the build overrides to
+  `tar` 8.2.3 and `node-gyp` 13.2.0 so the header installer supports the
+  new stream interface. Added `npm run check:build-tools` to test both file
+  and stream extraction. Use Node 24.x from 24.15 or 22.x from 22.22.2.
+  Runtime packages and their licenses are unchanged.
 - To disable the simulation, restart without its flag. For a source rollback,
   use the previous main revision in a separate checkout and retain your
   originals. Older PCG export can discard Global and Drum data.
@@ -40,9 +45,9 @@ Dates before December 2026 refer to private development; the public history star
 - Licence: PolyForm Noncommercial 1.0.0 (source-available) replaces the MIT licence of the early development copies (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`). Nothing was released or tagged under MIT.
 - README in English and Russian, rewritten against the code; `docs/STATUS.md` describes what works and what is verified.
 - CI and release workflows install with `npm ci` (the lockfile is committed).
-- Dependencies updated to clear the Dependabot alerts: Electron 31 to 45, electron-builder 24 to 26, electron-vite 2 to 3, Vite 5 to 6, Vitest 1 to 4. Node 22.12 or newer is required.
-- The lockfile and npm overrides cover `minimatch`, `tar` (including 8.1.2
-  for `node-gyp`), `semver` and `http-cache-semantics`. The screenshot tool
+- Dependencies updated to clear the Dependabot alerts: Electron 31 to 45, electron-builder 24 to 26, electron-vite 2 to 3, Vite 5 to 6, Vitest 1 to 4. At that point the minimum was Node 22.12.
+- Earlier lockfile updates covered `minimatch`, `tar`, `semver` and
+  `http-cache-semantics`. The screenshot tool
   uses the declared `esbuild` development dependency.
 
 ### Fixed

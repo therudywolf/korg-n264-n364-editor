@@ -33,7 +33,7 @@ and [third-party credits](../THIRD_PARTY_NOTICES.md).
 | Local Vitest run | 426 passing tests in 31 files using synthetic inputs and test doubles |
 | TypeScript, ESLint, production build | Passed on Windows x64 |
 | `npm run check:guards` and `npm run check:service` | Built UI with isolated browser contexts and substitute Electron windows. Includes timeout boundaries, window loss, import, replacement consent, Undo and Redo |
-| [Continuous integration](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml) | Typecheck, lint and tests on Linux. Compile on macOS and Windows. Verify the file-only Windows package without launching it |
+| [Continuous integration](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml) | Build tools on Node 22 (Linux) and 24 (macOS and Windows). Typecheck, lint and tests on Linux. Compile on macOS and Windows. Verify the file-only Windows package without launching it |
 | [Protocol confidence](SYSEX.md) | Earlier author measurements on an N364 cover framing, packing, sizes, All-Data layout and selected parameters. No new hardware validation for this revision |
 
 The Windows package still needs a clean-machine test with native open/save

@@ -40,7 +40,8 @@ Dependencies and build output stay under `node_modules/`, `out/` and `dist/`.
 
 ## Try it without hardware
 
-Use Node.js 22.12 or newer and npm. The first command downloads the source.
+Use npm and Node.js 24.x (24.15 or later). Node 22.x from 22.22.2 is
+also supported. The first command downloads the source.
 Run `npm ci` to install the locked packages, then `npm run setup:electron`
 to download the matching desktop runtime. Both steps need network access
 on a fresh machine. Repeat the runtime step after a new `npm ci`.
@@ -72,6 +73,7 @@ in memory. There is no live SysexDB connection. [Catalog guide](docs/SYSEXDB.md)
 ## Checks and development
 
 ```sh
+npm run check:build-tools
 npm run typecheck
 npm test
 npm run lint

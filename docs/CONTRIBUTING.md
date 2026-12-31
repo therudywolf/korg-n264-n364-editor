@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-npm ci             # needs Node 22.12+ (see .nvmrc)
+npm ci             # Node 24.15+ within 24.x (see .nvmrc)
 npm run setup:electron  # prepare the desktop runtime after npm ci
 npm run build
 npm run preview:offline  # file mode without MIDI
@@ -13,11 +13,16 @@ npm run preview:offline  # file mode without MIDI
 ## Checks (run before every commit)
 
 ```bash
+npm run check:build-tools  # node-gyp and tar compatibility
 npm run typecheck  # tsc --noEmit
 npm test           # protocol, files, catalog, IPC and window doubles
 npm run lint
 npm run build
 ```
+
+The file and stream extraction checks cover the tar interfaces used by
+electron-builder and node-gyp. They use LICENSE and NOTICE from this repository
+and run without starting a compiler or downloading headers.
 
 Check formatting on the files you changed. CI runs typecheck, lint and tests
 on Linux, compiles on macOS and Windows, and checks the Windows file-only
