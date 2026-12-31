@@ -42,12 +42,15 @@
 ## Попробовать без синтезатора
 
 Понадобятся Node.js 22.12 или новее и npm. Первая команда загрузит исходники.
-При установке npm возьмёт версии зависимостей из файла блокировки и загрузит Electron.
+Команда `npm ci` установит зависимости из файла блокировки. Затем
+`npm run setup:electron` загрузит нужную версию Electron. Для первой установки
+нужен интернет. После повторного `npm ci` снова выполните `npm run setup:electron`.
 
 ```sh
 git clone https://github.com/therudywolf/korg-n264-n364-editor.git
 cd korg-n264-n364-editor
 npm ci
+npm run setup:electron
 npm run build
 npm run preview:offline
 ```

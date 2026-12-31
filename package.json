@@ -12,6 +12,7 @@
   "homepage": "https://github.com/therudywolf/korg-n264-n364-editor",
   "main": "out/main/index.js",
   "scripts": {
+    "setup:electron": "install-electron",
     "catalog": "node scripts/build-catalog.mjs",
     "catalog:check": "node scripts/check-catalog-ui.mjs",
     "catalog:check-editor": "node scripts/check-editor-catalog.mjs",

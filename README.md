@@ -41,12 +41,15 @@ Dependencies and build output stay under `node_modules/`, `out/` and `dist/`.
 ## Try it without hardware
 
 Use Node.js 22.12 or newer and npm. The first command downloads the source.
-Installation uses the lockfile and obtains the Electron runtime.
+Run `npm ci` to install the locked packages, then `npm run setup:electron`
+to download the matching desktop runtime. Both steps need network access
+on a fresh machine. Repeat the runtime step after a new `npm ci`.
 
 ```sh
 git clone https://github.com/therudywolf/korg-n264-n364-editor.git
 cd korg-n264-n364-editor
 npm ci
+npm run setup:electron
 npm run build
 npm run preview:offline
 ```

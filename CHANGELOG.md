@@ -25,6 +25,10 @@ Dates before December 2026 refer to private development; the public history star
   build dependencies in #3 and #4. Both desktop and portable builds carry
   license texts. Windows CI verifies the file-only package. Version tags
   build unsigned artifacts for review without publishing a release.
+- Fixed setup on fresh checkouts. Run `npm run setup:electron` after
+  `npm ci` to obtain the locked Electron runtime. Offline preview and packaging
+  still avoid automatic downloads. CI prepares the runtime explicitly on
+  Windows and uses pinned actions with a Node 24 runtime.
 - To disable the simulation, restart without its flag. For a source rollback,
   use the previous main revision in a separate checkout and retain your
   originals. Older PCG export can discard Global and Drum data.

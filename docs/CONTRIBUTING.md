@@ -4,6 +4,7 @@
 
 ```bash
 npm ci             # needs Node 22.12+ (see .nvmrc)
+npm run setup:electron  # prepare the desktop runtime after npm ci
 npm run build
 npm run preview:offline  # file mode without MIDI
 # npm run dev            # development mode with MIDI support

@@ -4,9 +4,18 @@ import { createReadStream } from 'node:fs';
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
+assert.equal(process.platform, 'win32', 'The portable build requires Windows');
+assert.equal(process.arch, 'x64', 'The portable build requires x64 Node.js');
+
 export const project = JSON.parse(await readFile('package.json', 'utf8'));
 export const runtime = path.resolve('node_modules/electron/dist');
-export const electronVersion = (await readFile(path.join(runtime, 'version'), 'utf8')).trim();
+const version = await readFile(path.join(runtime, 'version'), 'utf8').catch((error) => {
+  if (error.code === 'ENOENT') {
+    throw new Error('Missing local Electron runtime. Run npm run setup:electron while online.');
+  }
+  throw error;
+});
+export const electronVersion = version.trim();
 export const exeName = 'N364 Offline.exe';
 export const product = 'N364 Offline';
 export const release = path.resolve(
@@ -54,8 +63,6 @@ assert.equal(
   versions['node_modules/electron'].version,
   'Use the locked local Electron runtime',
 );
-assert.equal(process.platform, 'win32');
-assert.equal(process.arch, 'x64');
 
 export async function distributionFiles() {
   // Do not copy the default app, additional binaries, npm packages or development profiles.

@@ -12,7 +12,7 @@ const executable = existsSync(marker)
   : null;
 if (!executable || !existsSync(executable)) {
   console.error(
-    'Local Electron runtime missing. No download attempted. Standalone catalog: out/catalog/index.html',
+    'Local Electron runtime missing. Run npm run setup:electron while online, or open out/catalog/index.html.',
   );
   process.exitCode = 1;
 } else if (

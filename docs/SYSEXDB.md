@@ -12,8 +12,8 @@ works without it. See [the original proposal](https://github.com/therudywolf/kor
 
 ## Windows offline package
 
-On Windows x64, install the locked dependencies with `npm ci`, then run
-`npm run package:offline`. The script checks the local Electron version,
+On Windows x64, run `npm ci` followed by `npm run setup:electron` while online.
+Then run `npm run package:offline`. The script checks the local Electron version,
 builds the editor in file mode, excludes the native MIDI module, checks the
 runtime and license inventory and writes a SHA-256 manifest. It refuses to
 replace an existing output folder. Keep your library and test files elsewhere.
@@ -146,9 +146,9 @@ No file is written and no MIDI message is sent by the transfer.
 
 ## Standalone build and checks
 
-Use the locked development dependencies. The following installation skips lifecycle scripts,
-including the Electron binary download and native MIDI build. Only dependency installation
-may require npm registry access. Building and opening the catalog are offline operations.
+For a browser-only checkout, install the locked packages without lifecycle
+scripts. Skip the separate desktop runtime step. Only dependency installation
+needs registry access. Building and opening the catalog are offline operations.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -217,8 +217,9 @@ Keep packaged Windows acceptance and physical device testing separate.
 ### Native Electron check
 
 After building the editor, use the same Playwright dependency and the local Electron
-runtime in `node_modules/electron/dist`. The check never installs a binary. Running
-`npm ci --ignore-scripts` replaces node_modules and leaves the runtime absent.
+runtime in `node_modules/electron/dist`. The check never installs a binary.
+After each `npm ci`, run `npm run setup:electron` while online to restore the
+runtime and install the isolated browser driver again before native checks.
 
 ```sh
 npm run catalog:check-electron
