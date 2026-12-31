@@ -1,0 +1,98 @@
+/* Only independent documents expose the transfer selection. */
+.bank-document .document-bar {
+  gap: 8px 12px;
+  padding: 11px 16px;
+  flex-wrap: wrap;
+}
+
+.bank-document .document-bar button,
+.bank-document .document-mode {
+  flex: none;
+  white-space: nowrap;
+}
+
+.bank-document .transfer-actions,
+.bank-document .review-transfer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bank-document .review-transfer {
+  color: #b7eee5;
+  background: #193333;
+  border-color: #42756f;
+  font-weight: 600;
+}
+
+.bank-document .review-transfer:hover:not(:disabled) {
+  background: #214443;
+  border-color: var(--accent);
+}
+
+.bank-document .transfer-count {
+  min-width: 22px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--text);
+  background: #30524f;
+  font-variant-numeric: tabular-nums;
+}
+
+.bank-document .patch-selection {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 6px 11px;
+  margin-bottom: 4px;
+  border-block: 1px solid var(--line-soft);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bank-document .mark-visible-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bank-document .selectable-patches li:not(.empty) {
+  grid-template-columns: 21px 32px minmax(0, 1fr) 10px;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.bank-document .selectable-patches .inline-rename {
+  width: 100%;
+  min-width: 0;
+}
+
+.bank-document .selectable-patches .marked .num {
+  color: #9de7d8;
+}
+
+.bank-document .patch-check {
+  display: grid;
+  place-items: center;
+  padding: 5px 0;
+  margin-block: -5px;
+  cursor: pointer;
+}
+
+.bank-document .patch-mark,
+.bank-document .mark-visible {
+  width: 15px;
+  min-height: 0;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.bank-document .patch-mark:focus-visible,
+.bank-document .mark-visible:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}

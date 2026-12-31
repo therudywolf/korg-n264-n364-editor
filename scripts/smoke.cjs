@@ -1,10 +1,10 @@
 #!/usr/bin/env electron
 /**
- * Headless visual smoke test: load the BUILT renderer, inject a real N364
- * ALL_DATA dump via the same IPC event the app listens to, drive a couple of
- * interactions, and screenshot the populated UI to /tmp.
+ * Visual smoke test with the synthetic All-Data generator used for the README.
+ * Load the built renderer, simulate a dump and save the rendered view under out/.
  *
  * Run in a desktop (GUI) session with:
+ *   npm run build
  *   npx electron scripts/smoke.cjs
  */
 'use strict';
@@ -14,8 +14,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'out');
-const OUTPNG = process.env.SMOKE_OUT || '/tmp/n364-smoke.png';
-const DUMP = path.join(ROOT, 'test/fixtures/hw/n364-alldata-dump.syx');
+const OUTPNG = process.env.SMOKE_OUT || path.join(OUT, 'n364-smoke.png');
 
 // Minimal stub handlers for the channels the renderer calls (so window.api works).
 const stub = (ch, val) => ipcMain.handle(ch, () => val);
@@ -32,14 +31,6 @@ stub('file:openSyxMany', []);
 stub('file:saveSyx', null);
 stub('file:exportPcg', null);
 
-function firstSysEx(buf) {
-  let start = -1;
-  for (let i = 0; i < buf.length; i++) {
-    if (buf[i] === 0xf0) start = i;
-    else if (buf[i] === 0xf7 && start >= 0) return Array.from(buf.subarray(start, i + 1));
-  }
-  return null;
-}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 app.disableHardwareAcceleration();
@@ -68,9 +59,9 @@ app.whenReady().then(async () => {
   await win.loadFile(path.join(OUT, 'renderer/index.html'));
   await sleep(1500);
 
-  // Inject the real ALL_DATA (0x50) dump exactly as the synth would deliver it.
-  const msg = firstSysEx(fs.readFileSync(DUMP));
-  if (!msg) { console.log('SMOKE_FAIL: no sysex in fixture'); app.quit(); return; }
+  // Generate only local synthetic data. No hardware capture is read.
+  const { makeDemoFrame } = await import('../tools/load-demo.mjs');
+  const msg = await makeDemoFrame();
   win.webContents.send('midi:message', { bytes: msg, deltaTime: 0 });
   await sleep(1500);
 
@@ -110,7 +101,10 @@ app.whenReady().then(async () => {
   if (errors.length) console.log('RENDERER_ERRORS:\n' + errors.join('\n'));
   else console.log('RENDERER_ERRORS: none');
   app.quit();
+}).catch((error) => {
+  console.error('SMOKE_FAIL', error.message);
+  app.exit(1);
 });
 
 app.on('window-all-closed', () => app.quit());
-setTimeout(() => { console.log('SMOKE_TIMEOUT'); app.quit(); }, 20000);
+setTimeout(() => { console.log('SMOKE_TIMEOUT'); app.exit(1); }, 20000);

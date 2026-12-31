@@ -4,6 +4,8 @@
  * (security: the renderer can only reach these channels).
  */
 
+import type { TransferMessage, TransferReply } from './sysexdb/desktop';
+
 export interface MidiPort {
   index: number;
   name: string;
@@ -14,7 +16,11 @@ export interface MidiPorts {
   outputs: MidiPort[];
   /** False when the native MIDI backend is unavailable (e.g. not installed). */
   available: boolean;
+  /** The editor was explicitly started in file-only mode. */
+  disabled?: boolean;
 }
+
+export type CatalogResult = 'busy' | 'closed' | 'failed';
 
 export interface IncomingMidi {
   /** Bytes of one complete message. */
@@ -59,8 +65,12 @@ export interface ParamChange {
 
 /** Invoke channels (renderer -> main, request/response). */
 export const Channels = {
+  transferReply: 'transfer:reply',
+  openOfflineCatalog: 'catalog:openOffline',
+  openServiceMock: 'catalog:openServiceMock',
   midiListPorts: 'midi:listPorts',
   midiOpenInput: 'midi:openInput',
+  midiCloseInput: 'midi:closeInput',
   midiOpenOutput: 'midi:openOutput',
   midiClose: 'midi:close',
   midiSend: 'midi:send',
@@ -72,7 +82,7 @@ export const Channels = {
   fileOpenSyx: 'file:openSyx',
   fileOpenSyxMany: 'file:openSyxMany',
   fileSaveSyx: 'file:saveSyx',
-  /** Export the in-memory library to a .PCG/.EXL file. */
+  /** Create a new, verified .PCG copy. */
   fileExportPcg: 'file:exportPcg',
   /** Generic text save (CSV/TXT) to a user-chosen path. */
   fileSaveText: 'file:saveText',
@@ -82,6 +92,7 @@ export const Channels = {
 
 /** Event channels (main -> renderer, push). */
 export const Events = {
+  transfer: 'transfer:offer',
   midiMessage: 'midi:message',
   midiSendProgress: 'midi:sendProgress',
   /** A complete SysEx dump assembled from the synth (main -> renderer). */
@@ -90,8 +101,15 @@ export const Events = {
 
 /** Shape exposed on `window.api` by the preload bridge. */
 export interface RendererApi {
+  onTransfer(cb: (message: TransferMessage) => void): () => void;
+  replyToTransfer(id: string, answer: TransferReply): Promise<boolean>;
+  /** Opens a fixed local document. Never accepts or returns patch data or paths. */
+  openOfflineCatalog(): Promise<CatalogResult>;
+  /** Present only for an explicitly enabled, file-only test session. */
+  openServiceMock?(): Promise<CatalogResult>;
   listPorts(): Promise<MidiPorts>;
   openInput(index: number): Promise<boolean>;
+  closeInput(): Promise<void>;
   openOutput(index: number): Promise<boolean>;
   closePorts(): Promise<void>;
   send(bytes: number[]): Promise<boolean>;
@@ -109,7 +127,7 @@ export interface RendererApi {
   sendAllData?(bytes: number[]): Promise<boolean>;
   /** Send a realtime single-parameter change to the synth. */
   paramChange?(change: ParamChange): Promise<boolean>;
-  /** Export the in-memory library to a user-chosen .PCG/.EXL path. Returns the path or null. */
+  /** Create a new .PCG copy. Resolve to its path after readback, or null on cancellation. */
   exportPcgFile?(bytes: number[], suggestedName?: string): Promise<string | null>;
   /** Save arbitrary text (CSV/TXT) to a user-chosen path. Returns the path or null. */
   saveTextFile?(text: string, suggestedName: string): Promise<string | null>;

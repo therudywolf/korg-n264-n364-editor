@@ -18,10 +18,12 @@ interface Props {
   liveMappedCount: number;
   /** True when a patch is selected (enables Randomize). */
   hasSelection: boolean;
-  onSelectIn: (idx: number) => void;
+  onSelectIn: (idx: number | null) => void;
   onSelectOut: (idx: number) => void;
   onRefresh: () => void;
   onLoadFile: () => void;
+  onOpenCatalog: () => void;
+  onOpenService?: () => void;
   onExport: () => void;
   onExportSelected: () => void;
   onExportPcg: () => void;
@@ -64,11 +66,11 @@ export function DeviceBar(props: Props): JSX.Element {
         <span>Input</span>
         <select
           value={inIdx ?? ''}
-          disabled={!ports.available}
-          onChange={(e) => props.onSelectIn(Number(e.target.value))}
+          disabled={!ports.available || props.isSending}
+          onChange={(e) => props.onSelectIn(e.target.value === '' ? null : Number(e.target.value))}
         >
-          <option value="" disabled>
-            {ports.available ? 'Select input' : 'No backend'}
+          <option value="">
+            {ports.available ? 'Receive off' : ports.disabled ? 'Disabled' : 'No backend'}
           </option>
           {ports.inputs.map((p) => (
             <option key={p.index} value={p.index}>
@@ -85,7 +87,7 @@ export function DeviceBar(props: Props): JSX.Element {
           onChange={(e) => props.onSelectOut(Number(e.target.value))}
         >
           <option value="" disabled>
-            {ports.available ? 'Select output' : 'No backend'}
+            {ports.available ? 'Select output' : ports.disabled ? 'Disabled' : 'No backend'}
           </option>
           {ports.outputs.map((p) => (
             <option key={p.index} value={p.index}>
@@ -101,16 +103,18 @@ export function DeviceBar(props: Props): JSX.Element {
         <input
           type="checkbox"
           checked={props.liveEnabled}
+          disabled={ports.disabled}
           onChange={(e) => props.onToggleLive(e.target.checked)}
         />
+        <span className="track" aria-hidden="true" />
         <span>Live edit</span>
         <span className="badge">{liveMappedCount} mapped</span>
       </label>
       <span className="spacer" />
-      <button onClick={props.onNewProgram} title="Insert a new initialised Program after the selection">
+      <button onClick={props.onNewProgram} title="Insert a blank Program with zeroed parameters">
         New Program
       </button>
-      <button onClick={props.onNewCombi} title="Insert a new initialised Combination after the selection">
+      <button onClick={props.onNewCombi} title="Insert a blank Combination with zeroed parameters">
         New Combi
       </button>
       <button
@@ -120,7 +124,33 @@ export function DeviceBar(props: Props): JSX.Element {
       >
         Randomize
       </button>
-      <button onClick={props.onLoadFile}>Import</button>
+      <span className="library-sources">
+        <button onClick={props.onLoadFile}>Import</button>
+        <button
+          className="offline-catalog"
+          onClick={props.onOpenCatalog}
+          disabled={props.isSending}
+          aria-haspopup="dialog"
+          title="Open synthetic banks in a separate window with its own temporary library and no MIDI."
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+            <rect x="1.5" y="5" width="9.5" height="9.5" rx="1.7" />
+            <path d="M5 3V2.5a1 1 0 0 1 1-1h7.5a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1H13" />
+          </svg>
+          SysexDB <span>Offline</span>
+        </button>
+        {props.onOpenService && (
+          <button
+            className="service-catalog"
+            onClick={props.onOpenService}
+            disabled={props.isSending}
+            aria-haspopup="dialog"
+            title="Try sign-in and import on synthetic data. No network or MIDI."
+          >
+            SysexDB <span>Mock</span>
+          </button>
+        )}
+      </span>
       <button disabled={!props.hasLibrary} onClick={props.onExportSelected}>
         Export Selected
       </button>

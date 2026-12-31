@@ -1,18 +1,28 @@
-# Roadmap — full implementation
+# Roadmap for the Korg N264/N364 Editor
 
-Path from today's **working, hardware-verified librarian + editor** to a finished,
-MidiQuest/SoundTower-class product for the Korg N264/N364.
+[Current status](STATUS.md) · [File and transfer rules](SYSEXDB.md)
 
-**Status:** ✅ done · 🔄 partial · ⬜ todo
-**Blocker (what unblocks the item):** 🟢 pure code · 🔵 needs `pcg.h` text · 🟠 needs
-the synth (hardware capture / a short user action) · ⚙️ release tooling
+## Next milestones
 
-> The single highest-leverage unblock is **fetching `pcg.h`** (links in
-> `docs/research/N364_param_offsets.md`; read it locally, do not commit it). That
-> alone unblocks the effect-param unions, Global, and Drum structs (🔵 items)
-> without any hardware.
+1. **Keep one editor.** The standard desktop and portable offline builds use
+   the same parser, editor, document model and transfer history. Before a binary
+   release, check the exact package on a clean Windows x64 system with real
+   file dialogs, synthetic banks, write failures and unchanged originals.
+2. **Proposed improvement — Combi dependencies.** Preview the Programs each
+   selected Combi will use in the target library. Flag missing or different
+   Programs. Offer an explicit choice to keep the current references or copy
+   dependencies and remap verified slots. Preview all replacements and undo
+   the batch in one step. Today the editor preserves the stored numbers.
+3. **Optional SysexDB access.** The [offline catalog](SYSEXDB.md) and
+   [service simulation](SYSEXDB-SERVICE-MOCK.md) are available. Live access
+   would require a registered client, verified terms, minimal permissions,
+   consent and separate tests with authorized material. Keep it opt-in and
+   independent from MIDI.
 
----
+## Long-term targets
+
+✅ done · 🔄 partial · ⬜ todo
+🟢 code · 🔵 protocol reference · 🟠 hardware confirmation · ⚙️ release tooling
 
 ## ✅ Phase 0 — Foundation (done)
 
@@ -80,10 +90,12 @@ the synth (hardware capture / a short user action) · ⚙️ release tooling
 - [x] 🟠 Receive/send (both verified), Banks A/B, reorder (drag-drop), rename, copy
       A↔B, revert, duplicate, delete, **New** (init), **Randomize**, import, export
       `.syx`/`.PCG`/`.EXL`/CSV with export self-verify.
-- [ ] 🟢 **Full `.PCG` round-trip preserving Global/Drum** — `patchPcgInPlace()`
-      (core, done) edits the program/combi sections + name dirs in-place, leaving
-      everything else byte-identical; the UI export still uses `buildPcg`, which
-      writes Global/Drum as zeros. Wire it in.
+- [x] 🟢 **Preserve Global and Drum on supported PCG files.** Edit the
+      Program/Combi sections and name directories in a copy. Refuse ambiguous
+      sources and overwrites. Verify the copy after writing.
+- [x] 🟢 **Isolated documents.** Open a synthetic catalog bank separately,
+      preview a selection and confirm replacements in the current library.
+- [ ] 🟢 Preview Combi dependencies and offer an explicit remapping step.
 - [x] 🟢 **Bank diff** view — `diffBanks` vs the loaded baseline; changed/renamed
       rows marked, summary in the inspector.
 - [x] 🟢 **Undo/redo** — bounded history of all edits/librarian ops, Ctrl/Cmd+Z.
@@ -123,14 +135,15 @@ the synth (hardware capture / a short user action) · ⚙️ release tooling
 - [ ] Sequencer/Song (`0x48`) backup & restore (and a minimal viewer).
 - [ ] Optional Web MIDI backend toggle (browser build).
 - [ ] Patch morphing / generative tools; library sync.
-- [ ] Sibling models (X2/X3/X5/N264) via the shared `0x35` format.
+- [ ] Sibling models (X2/X3/X5) via the shared `0x35` format.
 
 ---
 
 ## Dependency map (what to do, in order)
 
-1. **🔵 Fetch `pcg.h`** → unblocks Phase 2 effects, Phase 4 Global+Drum,
-   Phase 3 timbre bits. *Needs neither the synth nor a user.*
+1. **🔵 Protocol references** — use the existing
+   [layout notes](research/N364_effects_global_drum.md) for effects, Global
+   and Drum. Keep third-party source files separate.
 2. **🟠 Hardware capture sessions** (short, batched): one-knob diffs to promote
    offsets (Phase 2/3/4) and confirm `0x41` realtime numbers (Phase 2/6); capture
    `0x4C`/`0x4D`/`0x51`/`0x52` dumps (Phase 1) to verify single-bank/global/drum I/O.
@@ -141,7 +154,7 @@ the synth (hardware capture / a short user action) · ⚙️ release tooling
 
 Every visible control edits the correct, hardware-verified byte (or is honestly
 locked); all dump types receive/send/round-trip with ACK flow control; `.PCG`/`.EXL`/
-`.syx`/CSV import-export round-trip losslessly; Program/Combi/Global/Drum all
+`.syx` round-trip losslessly within supported layouts and CSV exports names accurately, Program/Combi/Global/Drum all
 editable; signed installers for macOS + Windows; no parameter is presented as
 working that isn't.
 

@@ -4,7 +4,7 @@ import type { Patch, SysExDump } from '../shared/korg/model';
 import { parseFrame, buildParamChange, buildModeChange } from '../shared/korg/sysex';
 import { funcLabel, Func, Mode } from '../shared/korg/constants';
 import { parseSyx, serializeSyx } from '../shared/library/syxFile';
-import { parseContainer, parsePcg, buildPcg } from '../shared/library/pcgFile';
+import { assertPcgLayout, parseContainer, parsePcg, checkedPcg } from '../shared/library/pcgFile';
 import { parseAllData, buildAllData } from '../shared/korg/allData';
 import {
   diffBanks,
@@ -22,9 +22,12 @@ import type { ParamValue } from '../shared/korg/paramValue';
 import { PROGRAM_PARAMS, COMBI_PARAMS, type ParamDef } from '../shared/korg/paramMap';
 import { GLOBAL_PARAMS } from '../shared/korg/globalMap';
 import { initProgram, initCombi, randomizePatch } from '../shared/korg/patchGen';
-import { buildExl } from '../shared/library/exl';
+import { buildExl, MAX_EXL_PAYLOAD } from '../shared/library/exl';
 import { exportNameList } from '../shared/library/nameList';
 import { DeviceBar } from './components/DeviceBar';
+import { DocumentBar } from './components/DocumentBar';
+import { LibraryTransfer, useDocumentTransfer } from './components/PatchTransfer';
+import type { DocumentSeed } from '../main/sysexdb/catalog';
 import { LibraryView } from './components/LibraryView';
 import { ProgramEditor } from './components/ProgramEditor';
 import { SysExMonitor } from './components/SysExMonitor';
@@ -109,25 +112,31 @@ function asBytes(bytes: number[]): Uint8Array {
 function parseOpenedFile(file: OpenedFile): SysExDump[] {
   const bytes = asBytes(file.bytes);
   const lower = file.name.toLowerCase();
-  return lower.endsWith('.pcg') || lower.endsWith('.exl')
-    ? parseContainer(bytes, file.name)
-    : parseSyx(bytes, file.name);
+  const parsed = lower.endsWith('.exl') ? parseContainer(bytes, file.name) : parseSyx(bytes, file.name);
+  if (parsed.some((dump) => dump.diagnostics?.some((d) => d.code === 'pcg-section'))) {
+    throw new Error('Open the binary container as a single .pcg file.');
+  }
+  return parsed;
 }
 
-export function App(): JSX.Element {
+export function App({ bank }: { bank?: DocumentSeed }): JSX.Element {
+  const editor = useRef<HTMLDivElement>(null);
   const [ports, setPorts] = useState<MidiPorts>({ inputs: [], outputs: [], available: false });
   const [inIdx, setInIdx] = useState<number | null>(null);
   const [outIdx, setOutIdx] = useState<number | null>(null);
-  const [programs, setPrograms] = useState<Patch[]>([]);
-  const [combis, setCombis] = useState<Patch[]>([]);
+  const [programs, setPrograms] = useState<Patch[]>(bank?.programs ?? []);
+  const [combis, setCombis] = useState<Patch[]>(bank?.combinations ?? []);
   /** The single editable GLOBAL entity from the most recent ALL_DATA dump. */
   const [globalPatch, setGlobalPatch] = useState<Patch | null>(null);
   /** Trailing bytes of the most recent ALL_DATA dump, preserved for re-export. */
   const [trailingRaw, setTrailingRaw] = useState<Uint8Array | null>(null);
   const [dumps, setDumps] = useState<SysExDump[]>([]);
-  const [selection, setSelection] = useState<Selection>(null);
+  const [selection, setSelection] = useState<Selection>(
+    bank ? { list: programs.length ? 'programs' : 'combinations', index: 0 } : null,
+  );
   const [log, setLog] = useState<LogLine[]>([]);
-  const [status, setStatus] = useState('Ready');
+  const [status, setStatus] = useState(bank ? 'Separate document · Original library unchanged' : 'Ready');
+  const transfer = useDocumentTransfer(editor, programs, combis, setStatus);
   const [isSending, setIsSending] = useState(false);
   const [liveEnabled, setLiveEnabled] = useState(false);
   const [listening, setListening] = useState(false);
@@ -135,7 +144,7 @@ export function App(): JSX.Element {
   const [allDataRaw, setAllDataRaw] = useState<Uint8Array | null>(null);
 
   /** User-mapped realtime PARAM_CHANGE numbers (paramId -> 14-bit number). */
-  const [learnedChanges, setLearnedChanges] = useState<LearnedChanges>(loadLearnedChanges);
+  const [learnedChanges, setLearnedChanges] = useState<LearnedChanges>(() => bank ? {} : loadLearnedChanges());
   /** The def id currently capturing a realtime number, or null when idle. */
   const [learningId, setLearningId] = useState<string | null>(null);
 
@@ -147,6 +156,7 @@ export function App(): JSX.Element {
   const programsRef = useRef(programs);
   const combisRef = useRef(combis);
   const globalRef = useRef(globalPatch);
+  const pcgRef = useRef<HistorySnapshot['pcg']>(null);
   const undoRef = useRef(undoStack);
   const redoRef = useRef(redoStack);
   programsRef.current = programs;
@@ -175,12 +185,13 @@ export function App(): JSX.Element {
 
   // Persist learned realtime numbers whenever they change (best-effort).
   useEffect(() => {
+    if (bank) return;
     try {
       localStorage.setItem(LEARNED_CHANGES_KEY, JSON.stringify(learnedChanges));
     } catch {
       /* ignore quota / unavailable storage */
     }
-  }, [learnedChanges]);
+  }, [bank, learnedChanges]);
 
   const canUndo = undoStack.length > 0;
   const canRedo = redoStack.length > 0;
@@ -191,6 +202,7 @@ export function App(): JSX.Element {
       programs: programsRef.current,
       combis: combisRef.current,
       global: globalRef.current,
+      pcg: pcgRef.current,
     }),
     [],
   );
@@ -206,7 +218,8 @@ export function App(): JSX.Element {
    * Call this immediately before any mutating action (edit or librarian op).
    */
   const pushHistory = useCallback(() => {
-    setUndoStack((prev) => cap(prev, snapshot()));
+    const before = snapshot();
+    setUndoStack((prev) => cap(prev, before));
     setRedoStack([]);
   }, [snapshot]);
 
@@ -222,7 +235,13 @@ export function App(): JSX.Element {
   }, []);
 
   const mergeDumps = useCallback(
-    (incoming: SysExDump[]) => {
+    (incoming: SysExDump[], original?: Uint8Array) => {
+      // Whole-bank imports change provenance. Editing individual slots does not.
+      const replacesPrograms = incoming.some((d) => d.kind === 'program' && d.patches.length);
+      const replacesCombis = incoming.some((d) => d.kind === 'combination' && d.patches.length);
+      if (original) pcgRef.current = original;
+      else if (replacesPrograms && replacesCombis) pcgRef.current = null;
+      else if (pcgRef.current && (replacesPrograms || replacesCombis)) pcgRef.current = 'mixed';
       for (const d of incoming) {
         const patches = markSource(d.patches, d.source ?? 'device');
         if (d.kind === 'program' && patches.length) setPrograms(patches);
@@ -240,6 +259,7 @@ export function App(): JSX.Element {
         const sections = parseAllData(bytes);
         const progs = markSource(sections.programs, source);
         const combos = markSource(sections.combinations, source);
+        pcgRef.current = 'mixed';
         setPrograms(progs);
         setCombis(combos);
         // Build the single editable GLOBAL entity. Its raw is the whole global /
@@ -339,15 +359,17 @@ export function App(): JSX.Element {
   const refreshPorts = useCallback(async () => {
     const p = await window.api.listPorts();
     setPorts(p);
-    if (!p.available) setStatus('Native MIDI backend unavailable; file librarian still works.');
+    if (p.disabled) setStatus('File mode · MIDI disabled');
+    else if (!p.available) setStatus('Native MIDI backend unavailable; file librarian still works.');
   }, []);
 
   useEffect(() => {
-    void refreshPorts();
-  }, [refreshPorts]);
+    if (!bank) void refreshPorts();
+  }, [bank, refreshPorts]);
 
   // Live MIDI message subscription (raw incoming bytes).
   useEffect(() => {
+    if (bank) return;
     const offMidi = window.api.onMidiMessage((msg) => {
       const bytes = asBytes(msg.bytes);
       const frame = parseFrame(bytes);
@@ -396,11 +418,11 @@ export function App(): JSX.Element {
       offMidi();
       offProgress();
     };
-  }, [pushLog, mergeDumps, ingestAllData]);
+  }, [bank, pushLog, mergeDumps, ingestAllData]);
 
   // Assembled-dump subscription (main process reassembles large SysEx for us).
   useEffect(() => {
-    if (typeof window.api.onDump !== 'function') return;
+    if (bank || typeof window.api.onDump !== 'function') return;
     const offDump = window.api.onDump((msg: ReceivedDump) => {
       const bytes = asBytes(msg.bytes);
       const source = msg.source ?? 'device';
@@ -415,10 +437,17 @@ export function App(): JSX.Element {
       }
     });
     return () => offDump();
-  }, [mergeDumps, ingestAllData]);
+  }, [bank, mergeDumps, ingestAllData]);
 
   const openIn = useCallback(
-    async (idx: number) => {
+    async (idx: number | null) => {
+      if (idx === null) {
+        await window.api.closeInput();
+        setInIdx(null);
+        setListening(false);
+        setStatus('Receive off');
+        return;
+      }
       const ok = await window.api.openInput(idx);
       setInIdx(ok ? idx : null);
       setListening(ok);
@@ -439,14 +468,63 @@ export function App(): JSX.Element {
     [ports, pushLog],
   );
 
+  async function openCatalog(kind: 'offline' | 'service'): Promise<void> {
+    const root = editor.current;
+    if (!root || root.inert) return;
+    const open = kind === 'service' ? window.api.openServiceMock : window.api.openOfflineCatalog;
+    if (!open) return;
+    // Live sends can still be queued for 80 ms after the checkbox is cleared.
+    // Never cancel, redirect or replay any existing editor operation.
+    if (isSending || sendTimers.current.size) return setStatus('Wait for the current send to finish.');
+    if (liveEnabled) return setStatus('Turn off Live edit before opening SysexDB.');
+    if (learningId || learnCapture.current) return setStatus('Finish or cancel MIDI learn first.');
+    if (listening) return setStatus('Select Receive off under Input before opening SysexDB.');
+    const trigger = document.activeElement;
+    root.inert = true;
+    try {
+      const result = await open();
+      if (result === 'busy') setStatus('The editor is busy. Finish the current operation first.');
+      if (result === 'failed') {
+        setStatus(kind === 'service'
+          ? 'SysexDB Mock unavailable. Your edits are unchanged.'
+          : 'Offline catalog unavailable. Rebuild with npm run catalog.');
+      }
+    } catch {
+      setStatus(kind === 'service'
+        ? 'Could not open SysexDB Mock. Your edits are unchanged.'
+        : 'Could not open the offline catalog. Your edits are unchanged.');
+    } finally {
+      root.inert = false;
+      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+    }
+  }
+
   const loadFiles = useCallback(async () => {
-    const files = await window.api.openSyxFiles();
-    if (!files.length) return;
-    const parsed = files.flatMap(parseOpenedFile);
-    mergeDumps(parsed);
-    for (const file of files) pushLog('sys', `Loaded ${file.name}`);
-    if (parsed.length === 0) pushLog('warn', 'No N364 SysEx messages found in the selected file(s).');
-    setStatus(`Loaded ${files.length} file(s), ${parsed.length} dump(s)`);
+    try {
+      const files = await window.api.openSyxFiles();
+      if (!files.length) return;
+      const pcg = files.find((file) => file.name.toLowerCase().endsWith('.pcg'));
+      if (pcg) {
+        if (files.length !== 1) throw new Error('Open one .PCG at a time to preserve Global and Drum.');
+        if (globalRef.current) throw new Error('Keep the All-Data session separate. Open the PCG in a fresh session.');
+        const original = asBytes(pcg.bytes);
+        assertPcgLayout(original);
+        const dumps = parsePcg(original, pcg.name);
+        mergeDumps(dumps, original);
+        pushLog('sys', `Loaded ${pcg.name} · PCG source retained`);
+        setStatus('Loaded PCG · Global and Drum will be preserved in a new copy.');
+        return;
+      }
+      const parsed = files.flatMap(parseOpenedFile);
+      mergeDumps(parsed);
+      for (const file of files) pushLog('sys', `Loaded ${file.name}`);
+      if (parsed.length === 0) pushLog('warn', 'No N364 SysEx messages found in the selected file(s).');
+      setStatus(`Loaded ${files.length} file(s), ${parsed.length} dump(s)`);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'File unavailable.';
+      setStatus('Import refused. ' + reason);
+      pushLog('error', 'Import refused. ' + reason);
+    }
   }, [mergeDumps, pushLog]);
 
   const selectedPatch = useMemo<Patch | null>(() => {
@@ -497,12 +575,23 @@ export function App(): JSX.Element {
       return;
     }
     const bytes = serializeSyx(messages);
-    const path = await window.api.saveSyxFile(Array.from(bytes), 'n364-library.syx');
-    if (path) {
-      pushLog('sys', `Saved ${path}`);
-      setStatus(`Saved ${path}`);
-      selfVerifySyx(bytes, 'library .syx');
+    setStatus('Saving…');
+    let path: string | null;
+    try {
+      path = await window.api.saveSyxFile(Array.from(bytes), 'n364-library.syx');
+    } catch {
+      const message = 'Save failed. Choose a .syx file and retry.';
+      setStatus(message);
+      pushLog('error', message);
+      return;
     }
+    if (!path) {
+      setStatus('Save cancelled');
+      return;
+    }
+    pushLog('sys', `Saved ${path}`);
+    setStatus(`Saved ${path}`);
+    selfVerifySyx(bytes, 'library .syx');
   }, [bankMessages, pushLog, selfVerifySyx]);
 
   const exportSelected = useCallback(async () => {
@@ -539,22 +628,35 @@ export function App(): JSX.Element {
       setStatus('Nothing to export');
       return;
     }
-    const bytes = buildPcg({ programs, combinations: combis });
-    const path = await window.api.exportPcgFile(Array.from(bytes), 'n364-library.pcg');
-    if (path) {
-      pushLog('sys', `Saved ${path}`);
-      setStatus(`Saved ${path}`);
-      // Self-verify: re-parse the produced .PCG and compare patch counts.
-      const reparsed = parsePcg(bytes, 'verify');
-      const prog = reparsed.find((d) => d.kind === 'program')?.patches.length ?? 0;
-      const comb = reparsed.find((d) => d.kind === 'combination')?.patches.length ?? 0;
-      const ok = prog === programs.length && comb === combis.length;
-      pushLog(
-        ok ? 'sys' : 'error',
-        `Self-verify (.PCG): ${ok ? 'PASS' : 'FAIL'} — re-parsed ${prog}/${programs.length} programs, ${comb}/${combis.length} combis`,
-      );
+    try {
+      const original = pcgRef.current;
+      if (original === 'mixed') {
+        throw new Error('Mixed sources. Open one complete PCG before exporting a PCG copy.');
+      }
+      if (globalPatch || (!original && dumps.some((d) => d.kind !== 'program' && d.kind !== 'combination'))) {
+        throw new Error('Cannot map other data to PCG Global and Drum. Keep the original format.');
+      }
+      const bytes = checkedPcg({ programs, combinations: combis }, original);
+      if (!original && !window.confirm(
+        'Create a new PCG from Programs and Combis?\n\nNo original PCG is loaded. Global and both Drum sections in the new file will be empty. Choose Cancel to keep only the original format.',
+      )) {
+        setStatus('PCG export cancelled.');
+        return;
+      }
+      const path = await window.api.exportPcgFile(Array.from(bytes), 'n364-copy.pcg');
+      if (!path) {
+        setStatus('PCG export cancelled.');
+        return;
+      }
+      const summary = original ? 'Global and Drum preserved' : 'New file with empty Global and Drum';
+      pushLog('sys', 'Verified PCG copy · 400 patches · ' + summary);
+      setStatus('Saved and verified PCG copy · ' + summary + ' · ' + path);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message.replace(/^.*Error: /, '') : 'Unable to verify copy.';
+      setStatus('PCG export failed. ' + reason);
+      pushLog('error', 'PCG export failed. ' + reason);
     }
-  }, [canExport, programs, combis, pushLog]);
+  }, [canExport, programs, combis, globalPatch, dumps, pushLog]);
 
   /**
    * Reassemble a complete ALL_DATA (0x50) frame from the CURRENT (edited) global,
@@ -853,7 +955,7 @@ export function App(): JSX.Element {
       setSelection({ list: 'programs', index: at });
       return next;
     });
-    pushLog('sys', 'Inserted a new initialised Program.');
+    pushLog('sys', 'Inserted a blank Program. Set its parameters before use.');
   }, [selection, pushHistory, pushLog]);
 
   /** Insert a freshly initialised Combination after the selection (or at the end) and select it. */
@@ -868,7 +970,7 @@ export function App(): JSX.Element {
       setSelection({ list: 'combinations', index: at });
       return next;
     });
-    pushLog('sys', 'Inserted a new initialised Combination.');
+    pushLog('sys', 'Inserted a blank Combination. Check its program references before use.');
   }, [selection, pushHistory, pushLog]);
 
   /** Replace the selected patch with a randomised version (keeps its index/name). */
@@ -910,7 +1012,12 @@ export function App(): JSX.Element {
       setStatus('Nothing to export');
       return;
     }
-    const exl = buildExl(serializeSyx(messages));
+    const bytes = serializeSyx(messages);
+    if (bytes.length > MAX_EXL_PAYLOAD) {
+      setStatus('Too large for .EXL (65,535 bytes max). Use Export Library to save as .syx.');
+      return;
+    }
+    const exl = buildExl(bytes);
     const path = await window.api.saveBytesFile?.(Array.from(exl), 'n364-library.exl', ['exl', 'pcg']);
     if (path) {
       pushLog('sys', `Saved ${path}`);
@@ -938,11 +1045,13 @@ export function App(): JSX.Element {
     const undo = undoRef.current;
     if (undo.length === 0) return;
     const snap = undo[undo.length - 1];
-    setRedoStack((prev) => cap(prev, snapshot()));
+    const current = snapshot();
+    setRedoStack((prev) => cap(prev, current));
     setUndoStack(undo.slice(0, -1));
     setPrograms(snap.programs);
     setCombis(snap.combis);
     setGlobalPatch(snap.global);
+    pcgRef.current = snap.pcg;
   }, [snapshot]);
 
   /** Re-apply the most recently undone snapshot, pushing current onto undo. */
@@ -950,18 +1059,20 @@ export function App(): JSX.Element {
     const redo = redoRef.current;
     if (redo.length === 0) return;
     const snap = redo[redo.length - 1];
-    setUndoStack((prev) => cap(prev, snapshot()));
+    const current = snapshot();
+    setUndoStack((prev) => cap(prev, current));
     setRedoStack(redo.slice(0, -1));
     setPrograms(snap.programs);
     setCombis(snap.combis);
     setGlobalPatch(snap.global);
+    pcgRef.current = snap.pcg;
   }, [snapshot]);
 
   // Keyboard: Ctrl/Cmd+Z = undo, Shift+Ctrl/Cmd+Z (or Ctrl/Cmd+Y) = redo.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const mod = e.metaKey || e.ctrlKey;
-      if (!mod) return;
+      if (!mod || editor.current?.inert || document.querySelector('dialog[open]')) return;
       // Let native text undo/redo win while editing a field.
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
@@ -1013,38 +1124,56 @@ export function App(): JSX.Element {
   }, [selection, dirtyCount]);
 
   return (
-    <div className="app">
-      <DeviceBar
-        ports={ports}
-        inIdx={inIdx}
-        outIdx={outIdx}
-        isSending={isSending}
-        hasLibrary={hasLibrary}
-        canExport={canExport}
-        canExportAllData={allDataRaw !== null}
-        listening={listening}
-        liveEnabled={liveEnabled}
-        liveMappedCount={LIVE_MAPPED_COUNT}
-        onSelectIn={openIn}
-        onSelectOut={openOut}
-        onRefresh={refreshPorts}
-        onLoadFile={loadFiles}
-        onExport={exportLibrary}
-        onExportSelected={exportSelected}
-        onExportPcg={exportPcg}
-        onExportAllData={exportAllData}
-        onSendAllData={sendAllData}
-        onExportNames={exportNameListCsv}
-        onExportExl={exportExl}
-        onNewProgram={newProgram}
-        onNewCombi={newCombi}
-        onRandomize={randomizeSelection}
-        hasSelection={selection !== null}
-        onToggleLive={setLiveEnabled}
-        onSend={sendAll}
-      />
+    <div className={bank ? 'app bank-document' : 'app'} ref={editor}>
+      {bank ? (
+        <DocumentBar
+          bank={bank}
+          programs={programs}
+          combinations={combis}
+          api={window.bankDocument!}
+          selectedCount={transfer.marked.size}
+          onTransfer={transfer.onTransfer}
+          onClear={transfer.onClear}
+          transferPending={transfer.transferPending}
+        />
+      ) : (
+        <DeviceBar
+          ports={ports}
+          inIdx={inIdx}
+          outIdx={outIdx}
+          isSending={isSending}
+          hasLibrary={hasLibrary}
+          canExport={canExport}
+          canExportAllData={allDataRaw !== null}
+          listening={listening}
+          liveEnabled={liveEnabled}
+          liveMappedCount={LIVE_MAPPED_COUNT}
+          onSelectIn={openIn}
+          onSelectOut={openOut}
+          onRefresh={refreshPorts}
+          onLoadFile={loadFiles}
+          onOpenCatalog={() => openCatalog('offline')}
+          onOpenService={window.api.openServiceMock ? () => openCatalog('service') : undefined}
+          onExport={exportLibrary}
+          onExportSelected={exportSelected}
+          onExportPcg={exportPcg}
+          onExportAllData={exportAllData}
+          onSendAllData={sendAllData}
+          onExportNames={exportNameListCsv}
+          onExportExl={exportExl}
+          onNewProgram={newProgram}
+          onNewCombi={newCombi}
+          onRandomize={randomizeSelection}
+          hasSelection={selection !== null}
+          onToggleLive={setLiveEnabled}
+          onSend={sendAll}
+        />
+      )}
       <main className="main">
         <LibraryView
+          documentModel={bank?.model}
+          marked={bank ? transfer.marked : undefined}
+          onMark={bank ? transfer.onMark : undefined}
           programs={programs}
           combinations={combis}
           globalPatch={globalPatch}
@@ -1066,27 +1195,42 @@ export function App(): JSX.Element {
           onEdit={updatePatch}
           liveEnabled={liveEnabled}
           outputOpen={outputOpen}
-          programNames={programNames}
+          programNames={bank && !programs.length ? undefined : programNames}
           onUndo={onUndo}
           onRedo={onRedo}
           canUndo={canUndo}
           canRedo={canRedo}
           learnedChanges={learnedChanges}
           learningId={learningId}
-          onLearn={onLearn}
+          onLearn={bank ? undefined : onLearn}
         />
-        <SysExMonitor
-          log={log}
-          dumps={dumps}
-          onClear={() => setLog([])}
-          programDiff={programDiff}
-          combiDiff={combiDiff}
-        />
+        {!bank && (
+          <SysExMonitor
+            log={log}
+            dumps={dumps}
+            onClear={() => setLog([])}
+            programDiff={programDiff}
+            combiDiff={combiDiff}
+          />
+        )}
       </main>
       <footer className="status">
-        <span>{status}</span>
+        <span role="status">{status}</span>
         <span>{confidenceStats}</span>
       </footer>
+      {!bank && (
+        <LibraryTransfer
+          snapshot={snapshot}
+          blocked={() => isSending || listening || liveEnabled || learningId !== null ||
+            !!learnCapture.current || sendTimers.current.size > 0}
+          apply={(nextPrograms, nextCombis) => {
+            pushHistory();
+            setPrograms(nextPrograms);
+            setCombis(nextCombis);
+          }}
+          setStatus={setStatus}
+        />
+      )}
     </div>
   );
 }

@@ -152,6 +152,12 @@ export function ProgramEditor(props: Props): JSX.Element {
         <div>
           <h2>Select a patch</h2>
           <p>Load a SysEx bank or receive a dump from the N364 to start editing.</p>
+          {(canUndo || canRedo) && (
+            <div className="editor-history">
+              <button onClick={onUndo} disabled={!canUndo} aria-label="Undo">↶ Undo</button>
+              <button onClick={onRedo} disabled={!canRedo} aria-label="Redo">↷ Redo</button>
+            </div>
+          )}
         </div>
       </section>
     );
@@ -201,17 +207,19 @@ export function ProgramEditor(props: Props): JSX.Element {
             </span>
           )}
           {patch.dirty && <span className="pill dirty">Edited</span>}
-          <span
-            className={`pill live ${liveActive ? 'live-active' : 'live-inactive'}`}
-            title={
-              liveMapped === 0
-                ? 'No parameters are hardware-mapped for realtime SysEx yet — edits update the local patch only.'
-                : `${liveMapped} parameter(s) can be sent live via Parameter Change.`
-            }
-          >
-            Live: {liveMapped} param{liveMapped === 1 ? '' : 's'} hardware-mapped
-            {liveActive ? ' · on' : ' · off'}
-          </span>
+          {onLearn && (
+            <span
+              className={`pill live ${liveActive ? 'live-active' : 'live-inactive'}`}
+              title={
+                liveMapped === 0
+                  ? 'No parameters are hardware-mapped for realtime SysEx yet — edits update the local patch only.'
+                  : `${liveMapped} parameter(s) can be sent live via Parameter Change.`
+              }
+            >
+              Live: {liveMapped} param{liveMapped === 1 ? '' : 's'} hardware-mapped
+              {liveActive ? ' · on' : ' · off'}
+            </span>
+          )}
           <span className="pill">Raw {patch.raw.length} bytes</span>
         </div>
       </div>
@@ -532,7 +540,7 @@ function ParamRow(props: {
               🔒
             </span>
           )}
-          {liveNumber !== undefined && (
+          {onLearn && liveNumber !== undefined && (
             <span
               className="live-badge"
               title={`Realtime-mappable via Parameter Change #${liveNumber}`}

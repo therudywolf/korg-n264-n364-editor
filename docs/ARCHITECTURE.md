@@ -2,8 +2,9 @@
 
 ## Overview
 
-An Electron desktop app split into three processes plus a pure, dependency-free
-core that holds all the protocol logic.
+The desktop editor uses an Electron main process, isolated renderer windows
+and a pure protocol core. The diagram shows the main editor window. The
+catalogs and bank documents have their own bridges, described below.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -45,11 +46,30 @@ Keep it that way: no `electron`/`node:*` imports under `src/shared`.
 
 - **Main** owns all OS access: MIDI ports (`@julusian/midi`), file dialogs, disk
   I/O. It is the only place allowed to touch the native addon.
-- **Preload** exposes a single typed object `window.api` (see
-  [`shared/ipc.ts`](../src/shared/ipc.ts)). The renderer can reach **only** the
-  channels in `Channels`/`Events` — an explicit IPC allow-list.
+- **Preload** selects a fixed set of methods for each window. Only the main
+  editor uses `window.api` (see [shared/ipc.ts](../src/shared/ipc.ts)).
 - **Renderer** is sandboxed (`sandbox: true`, `contextIsolation: true`,
   `nodeIntegration: false`) and holds UI + parsing.
+
+## Catalogs and bank documents
+
+| Window | Bridge | Responsibility |
+|---|---|---|
+| Editor | [api](../src/preload/index.ts) | Current library, file dialogs and explicit device controls when enabled |
+| Offline catalog | [catalogHost](../src/preload/catalog.ts) | Synthetic list, selection, validation and preview |
+| Optional mock | [sysexDemo](../src/preload/service.ts) | Simulated device flow and retrieval, available only with `--sysexdb-mock` |
+| Bank document | [bankDocument](../src/preload/document.ts) | Edit an isolated copy, save a copy or request a transfer |
+
+The [main process](../src/main/sysexdb) owns the source bytes and checks the
+sender and selection. The [validator](../src/shared/sysexdb) checks the entire
+file before the user can open a document. All-Data is preview-only. A document
+has its own history. The main editor checks proposed changes and requires
+replacement consent before applying a batch as one undoable edit.
+[File and transfer rules](SYSEXDB.md#copy-selected-patches-to-the-current-library)
+
+`--no-midi`, the file-only package and the mock flag disable the native MIDI
+service. Catalog windows have no MIDI bridge. The mock transport lives in
+memory and has no network client.
 
 ## Security posture
 
@@ -58,8 +78,8 @@ Keep it that way: no `electron`/`node:*` imports under `src/shared`.
 - `setWindowOpenHandler` denies popups; `will-navigate` blocks navigation away
   from the app; external links go to the system browser.
 - A restrictive CSP is set in [`index.html`](../src/renderer/index.html).
-- Native MIDI is an **optional dependency**, loaded in a `try/catch`; a failed or
-  malicious build of it cannot crash app startup.
+- The optional native module is loaded only for MIDI support. A missing
+  addon leaves file editing available.
 - Original code only — third-party GPL projects (JSynthLib) are used as _protocol
   references_, never copied.
 
@@ -73,7 +93,10 @@ Keep it that way: no `electron`/`node:*` imports under `src/shared`.
 
 ## Build pipeline
 
-`electron-vite` builds `main`, `preload`, and `renderer` into `out/`.
+`npm run build` embeds the two standalone catalog pages, runs `electron-vite`
+for main, preloads and renderer, and collects license texts in `out/licenses/`.
 `electron-builder` packages `out/` into `.dmg`/`.zip` (mac) and NSIS `.exe`
 (win), unpacking the native addon from the asar. See
-[ADR-0001](adr/0001-stack-choice.md).
+[ADR-0001](adr/0001-stack-choice.md). The separate
+[Windows portable build](SYSEXDB.md#windows-offline-package) uses the same
+source with a compile-time file-only flag and a fixed runtime inventory.

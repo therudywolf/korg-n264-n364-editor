@@ -1,22 +1,38 @@
 # Third-party components
 
-n364-editor-librarian itself is under the PolyForm Noncommercial License 1.0.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). This repository does not contain the components below; `npm ci` installs them from the npm registry (versions in `package-lock.json`). An installer built with `npm run dist:*` does contain them, each under its own licence.
+Korg N264/N364 Editor & Librarian (`n364-editor-librarian`) is distributed
+under the PolyForm Noncommercial License 1.0.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+The lockfile records dependency versions. Components installed by `npm ci`
+retain their own licenses. The file-only distribution excludes the MIDI addon
+and includes its runtime and React license texts alongside the project notice.
 
-What ends up inside a built app:
+The standard build copies the project license and notice to the application's
+resources/licenses directory. DEPENDENCIES.txt in that directory contains
+the license texts of the bundled React packages, installed production dependencies
+and the RtMidi notice from the bundled header when the MIDI addon is present.
+Electron retains its own runtime notices. The optional module is never loaded
+to collect its notices.
 
 | Component | Used for | Licence |
 |---|---|---|
 | [Electron](https://www.electronjs.org/) 45 | app shell; carries Chromium, Node.js and their libraries | MIT; Chromium and the bundled libraries under their own licences, listed in `LICENSES.chromium.html` inside every Electron build |
 | [React](https://react.dev/) and react-dom 18, scheduler | interface (bundled into the renderer by Vite) | MIT |
 | [@julusian/midi](https://github.com/julusian/node-midi) | MIDI input and output (a node wrapper for RtMidi; optional) | MIT |
-| [RtMidi](https://www.music.mcgill.ca/~gary/rtmidi/) (inside @julusian/midi) | the native MIDI layer | MIT-style, see its licence file in the package |
+| [RtMidi](https://www.music.mcgill.ca/~gary/rtmidi/) (inside @julusian/midi) | the native MIDI layer | MIT-style, see the notice in its RtMidi.h header |
 | node-addon-api, pkg-prebuilds (@julusian/midi) | loading the native addon | MIT |
 
-Build and test tools (Vite, Vitest, TypeScript, ESLint, Prettier, electron-vite, electron-builder and their dependencies) are not part of a built app. The licences of everything that is part of it were checked on 03.12.2026: MIT, ISC and Apache-2.0 only, no copyleft.
+Development tools such as Vitest, TypeScript, ESLint and electron-builder
+are used during development and packaging. For a built application, consult
+the notices distributed with that specific build.
 
 ## Korg
 
-Korg, N264, N364, X2, X3 and X5 are trademarks of Korg Inc.; this project is not affiliated with or endorsed by Korg. No Korg software, manuals or factory data are included in this repository. Two small blocks of default parameter values (`INIT_PROGRAM_B64`, `INIT_COMBI_B64` in `src/shared/korg/patchGen.ts`, 164 and 136 bytes) were read from an official factory file to make "New patch" match the synth's own initialise; they hold default values, not sound data.
+Korg, N264, N364, X2, X3 and X5 are trademarks of Korg Inc. This project is
+independent of Korg and SysexDB. The current source tree does not bundle
+manuals, factory banks or the former factory patch initializers. The offline
+catalog is synthetic. References to licensing in the demonstration apply to
+fictional metadata only. The project license grants no rights to third-party
+banks or service content.
 
 ## Protocol references
 

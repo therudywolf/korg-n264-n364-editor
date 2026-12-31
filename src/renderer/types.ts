@@ -25,6 +25,8 @@ export interface HistorySnapshot {
   programs: Patch[];
   combis: Patch[];
   global: Patch | null;
+  /** Immutable source file, no source, or a partial replacement with ambiguous provenance. */
+  pcg: Uint8Array | null | 'mixed';
 }
 
 /**
@@ -83,6 +85,12 @@ export function bankHalfRange(half: BankHalf): { start: number; end: number } {
 /** The bank half an absolute slot index belongs to. */
 export function bankHalfForIndex(index: number): BankHalf {
   return index < BANK_HALF_SIZE ? 'A' : 'B';
+}
+
+/** Match the zero-based front panel addresses shown in the library and transfer review. */
+export function bankSlot(index: number): string {
+  if (index < 0 || index >= 2 * BANK_HALF_SIZE) return '';
+  return bankHalfForIndex(index) + String(index % BANK_HALF_SIZE).padStart(2, '0');
 }
 
 /** Mirror slot in the other bank half (0..99 <-> 100..199). */

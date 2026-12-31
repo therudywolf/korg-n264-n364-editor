@@ -171,9 +171,9 @@ extend it rather than hard-coding offsets elsewhere.
 - **`.EXL`** — Korg "KORG5" SysEx wrapper: 18-byte header
   (`"KORG5"` + file-type byte + padding + 2-byte LE length) then raw SysEx.
 - **`.PCG`** — binary bank container (directory of names, then program /
-  combination / drum / global sections). Only partially documented; full parsing
-  is a ROADMAP item. [`pcgFile.ts`](../src/shared/library/pcgFile.ts) currently
-  detects the `KORG5` magic and extracts any embedded SysEx.
+  combination / drum / global sections). [pcgFile.ts](../src/shared/library/pcgFile.ts)
+  checks the supported 69,416-byte KORG5 layout for editing. Global and Drum
+  are preserved as opaque data. See [PCG export rules](SYSEXDB.md#editing-an-existing-pcg).
 
 ## 10. Reliability / buffering — IMPORTANT
 

@@ -4,9 +4,14 @@
  * these (it scans for the first F0); this is the writer.
  */
 const MAGIC = [0x4b, 0x4f, 0x52, 0x47, 0x35]; // "KORG5"
+/** The current writer has only two length bytes, at offsets 15 and 16. */
+export const MAX_EXL_PAYLOAD = 0xffff;
 
 /** Wrap one or more concatenated SysEx messages in a KORG5 .EXL header. */
 export function buildExl(sysex: Uint8Array, fileType = 0): Uint8Array {
+  if (sysex.length > MAX_EXL_PAYLOAD) {
+    throw new RangeError('Payload exceeds the 16-bit EXL length field');
+  }
   const HEADER = 18;
   const out = new Uint8Array(HEADER + sysex.length);
   out.set(MAGIC, 0);

@@ -1,0 +1,9 @@
+# Preserve byte-for-byte source inventories on Windows as well as Unix.
+* text=auto eol=lf
+*.png binary
+*.icns binary
+*.ico binary
+*.syx binary
+*.pcg binary
+*.exl binary
+*.mid binary

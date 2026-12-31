@@ -1,0 +1,216 @@
+.transfer-dialog {
+  color-scheme: dark;
+  width: min(950px, calc(100vw - 48px));
+  max-height: calc(100dvh - 40px);
+  color: var(--text);
+  background: #1a1e24;
+  border: 1px solid #424e59;
+  border-radius: 15px;
+  padding: 0;
+  box-shadow: var(--shadow);
+}
+.transfer-dialog[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+}
+.transfer-dialog::backdrop {
+  background: #06090ed1;
+}
+.transfer-dialog :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.transfer-dialog header,
+.transfer-dialog footer,
+.transfer-help,
+.transfer-counts,
+.transfer-note,
+.transfer-approval label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.transfer-dialog header,
+.transfer-help {
+  justify-content: space-between;
+  padding: 15px 20px;
+}
+.transfer-dialog h2 {
+  font-size: 19px;
+  margin: 0 0 3px;
+}
+.transfer-origin {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.transfer-counts {
+  color: #b6c1cc;
+  gap: 20px;
+  flex: none;
+}
+.transfer-counts b {
+  font-size: 17px;
+  color: var(--text);
+  margin-right: 3px;
+}
+.transfer-help,
+.transfer-note {
+  font-size: 12px;
+  color: #b4bfcb;
+  border-top: 1px solid var(--line-soft);
+  padding: 8px 20px;
+}
+.transfer-help button,
+.transfer-details {
+  min-height: 28px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.transfer-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 58dvh;
+  scrollbar-gutter: stable;
+  scrollbar-color: #475460 #161a20;
+  scroll-padding-top: 44px;
+  background: #15191e;
+}
+.transfer-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 76px 1.65fr 1.25fr 0.9fr 92px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 20px;
+}
+.transfer-columns {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #293039;
+  color: #c1cbd7;
+  font-size: 12px;
+  font-weight: 600;
+}
+.transfer-row {
+  border-bottom: 1px solid var(--line-soft);
+}
+.transfer-row:hover,
+.transfer-row:focus-within {
+  background: #1e262e;
+}
+.transfer-row .transfer-grid > span:first-child,
+.transfer-dialog input.transfer-target,
+.transfer-diff td:not(:last-child) {
+  font:
+    13px/1.4 Consolas,
+    monospace;
+}
+.transfer-dialog input.transfer-target {
+  width: 60px;
+  font-size: 14px;
+  text-align: center;
+  background: #0e1319;
+  color: #97e9da;
+  border-color: #455d60;
+}
+.transfer-row[data-status='error'] {
+  background: #311f25;
+}
+.transfer-row[data-status='error'] input {
+  border-color: var(--danger);
+}
+.transfer-review-errors,
+.transfer-error,
+.transfer-row[data-status='error'] .transfer-status {
+  color: #ffa8ad;
+}
+.transfer-row .transfer-error {
+  margin: 0 20px 10px;
+}
+.transfer-details,
+.transfer-note strong,
+.transfer-row[data-status='add'] .transfer-status {
+  color: #79dacc;
+}
+.transfer-row[data-status='same'] .transfer-status {
+  color: var(--muted);
+}
+.transfer-dirty,
+.transfer-row[data-status='replace'] .transfer-status {
+  color: #f0c77b;
+}
+.transfer-row .transfer-dirty {
+  display: inline-block;
+  background: #403223;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  margin-left: 8px;
+}
+.transfer-diff {
+  border-collapse: collapse;
+  width: calc(100% - 40px);
+  margin: 0 20px 12px;
+  background: #101419;
+  font-size: 12px;
+  text-align: left;
+}
+.transfer-diff td,
+.transfer-diff th {
+  padding: 6px 12px;
+  border-bottom: 1px solid #282f38;
+}
+.transfer-diff th {
+  color: var(--muted);
+}
+.transfer-diff summary {
+  cursor: pointer;
+}
+.transfer-diff code {
+  color: var(--muted);
+}
+.transfer-diff td:not(:last-child) {
+  width: 95px;
+}
+.transfer-diff td:nth-child(3),
+.transfer-diff strong {
+  color: #94e5d7;
+}
+.transfer-diff strong {
+  margin-left: 16px;
+  font-weight: 500;
+}
+.transfer-diff small {
+  font-size: inherit;
+  color: var(--muted);
+}
+.transfer-note {
+  padding-block: 12px;
+}
+.transfer-dialog footer {
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel);
+  padding: 14px 20px;
+}
+.transfer-approval {
+  flex: 1;
+}
+.transfer-approval label {
+  gap: 7px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.transfer-consent {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+.transfer-dialog footer > button {
+  min-height: 36px;
+  min-width: 90px;
+}
+.transfer-dialog .transfer-confirm {
+  min-width: 120px;
+}

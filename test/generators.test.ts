@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { initProgram, initCombi, randomizePatch } from '../src/shared/korg/patchGen';
-import { PROGRAM_PARAMS, PROGRAM_SIZE, COMBI_SIZE } from '../src/shared/korg/paramMap';
+import {
+  PROGRAM_PARAMS,
+  PROGRAM_SIZE,
+  COMBI_SIZE,
+  PROGRAM_NAME_LENGTH,
+  COMBI_NAME_LENGTH,
+} from '../src/shared/korg/paramMap';
 import { readParam } from '../src/shared/korg/paramValue';
 import { buildBankDump } from '../src/shared/korg/patchBank';
 import { buildExl } from '../src/shared/library/exl';
@@ -17,6 +23,23 @@ function lcg(seed: number): () => number {
 }
 
 describe('patch generators', () => {
+  it.each([
+    ['program', initProgram, PROGRAM_NAME_LENGTH],
+    ['combination', initCombi, COMBI_NAME_LENGTH],
+  ] as const)(
+    'creates independent blank %s data without a bank or a device',
+    (_, make, nameSize) => {
+      const first = make('Draft', 7);
+      const second = make('Draft', 7);
+      expect(first.index).toBe(7);
+      expect(first.raw.subarray(nameSize).every((byte) => byte === 0)).toBe(true);
+      expect(first.originalRaw).toEqual(first.raw);
+      first.raw[nameSize] = 45;
+      expect(first.originalRaw?.[nameSize]).toBe(0);
+      expect(second.raw[nameSize]).toBe(0);
+    },
+  );
+
   it('initProgram / initCombi produce correctly sized, named init patches', () => {
     const prog = initProgram('Lead 1');
     expect(prog.raw.length).toBe(PROGRAM_SIZE);
@@ -36,11 +59,12 @@ describe('patch generators', () => {
     expect(rnd.raw).not.toEqual(base.raw); // something changed
     // every non-todo numeric param decodes within its declared range
     for (const def of PROGRAM_PARAMS) {
-      if (def.type === 'name' || def.type === 'bit' || def.confidence === 'todo' || def.size > 1) continue;
+      if (def.type === 'name' || def.type === 'bit' || def.confidence === 'todo' || def.size > 1)
+        continue;
       const v = readParam(rnd.raw, def);
       if (typeof v !== 'number') continue;
       const min = def.min ?? 0;
-      const max = def.type === 'enum' ? (def.options?.length ?? 1) - 1 : def.max ?? 99;
+      const max = def.type === 'enum' ? (def.options?.length ?? 1) - 1 : (def.max ?? 99);
       expect(v, def.id).toBeGreaterThanOrEqual(min);
       expect(v, def.id).toBeLessThanOrEqual(max);
     }

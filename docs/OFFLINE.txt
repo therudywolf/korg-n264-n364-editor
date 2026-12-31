@@ -1,0 +1,88 @@
+N364 Offline 0.1.0  •  Windows x64  •  Korg N264/N364
+Автономная папка для Windows  /  Portable Windows folder
+
+Русский
+
+Оставь файлы вместе и запусти N364 Offline.exe. Установка и вход не нужны.
+Работай в файловом режиме. MIDI и подключение к SysexDB отключены.
+Для проверки используй синтетические примеры. Новые Program и Combi
+здесь начинаются с пустых параметров. Совместимость с инструментом не проверялась.
+
+1. В SysexDB Offline выбери Polar Drift → Открыть в редакторе → Открыть документ.
+   All-Data доступен только для просмотра в каталоге.
+2. Отредактируй имя двойным щелчком. Флажками отметь нужные патчи.
+   Нажми Review transfer. В основной библиотеке проверь адреса и отличия.
+3. Подтверди Add или дай согласие на замену и нажми Replace.
+   Проверь связи Combi с Program вручную. Номера программ сохраняются.
+4. Закрой каталог. В основном редакторе Ctrl+Z и Ctrl+Y отменяют и возвращают
+   всю операцию. Сохрани результат через Export Library до закрытия редактора.
+   Save copy… сохраняет отдельно открытый банк. Автосохранения нет.
+   Для пары Program + Combi используй .syx. Текущий экспорт .EXL ограничен
+   65 535 байтами содержимого.
+5. При сообщении Save failed оставь окно открытым и выбери другое имя
+   в доступной для записи папке. Save cancelled означает отмену. Дождись
+   сообщения об успешном сохранении новой копии перед закрытием.
+
+Тестовый каталог выключен по умолчанию. Чтобы открыть его, закрой редактор
+и выполни в PowerShell из папки приложения
+  & ".\N364 Offline.exe" --sysexdb-mock
+Выбери SysexDB Mock → Korg N264 → #26401 → Тестовый вход → Подтвердить код.
+Нажми «Получить для проверки», затем «Импортировать отдельно».
+Вход и каталог вымышленные. Код никуда вводить не нужно. При закрытии
+каталога вход и предпросмотр сбрасываются. Открытый документ остаётся.
+Обычный запуск вернёт прежний режим.
+
+Экспорт .PCG
+Открой через Import один синтетический KORG5 .PCG на 69 416 байт.
+Проверь правки и выбери Export .PCG. Укажи новое имя. Редактор сохраняет
+исходные Global и оба Drum и сверяет новую копию после записи. Существующий
+файл заменить нельзя. При ошибке сверки не используй получившуюся копию.
+Если исходники смешаны, открой один проверенный .PCG заново. Для создания
+.PCG из полной пары без исходного контейнера подтверди пустые Global и Drum
+или выбери отмену.
+Храни рабочие файлы и исходные банки вне папки приложения.
+
+English
+
+Keep the folder together and run N364 Offline.exe. No installation or login is needed.
+This file-only build disables MIDI and SysexDB access. Use the synthetic catalog
+for evaluation. New Programs and Combis start with zeroed parameters in this build.
+Hardware compatibility has not been tested.
+
+1. Choose SysexDB Offline → Polar Drift → Открыть в редакторе → Открыть документ.
+   All-Data supports preview only in the catalog.
+2. Double-click a name to edit it. Check the patches you want and select
+   Review transfer. Check the targets and differences in the main editor.
+3. Choose Add or confirm the replacements and choose Replace. Check Combi
+   references manually. Their original program numbers are retained.
+4. Close the catalog. In the main editor, Ctrl+Z and Ctrl+Y undo and redo
+   the whole batch. Use Export Library before closing to keep the result.
+   Save copy… writes the separate bank. There is no autosave.
+   Use .syx for a Program + Combi pair. This .EXL writer allows up to 65,535
+   payload bytes.
+5. If Save failed appears, keep the window open and retry with a new name
+   in a writable folder. Save cancelled means you cancelled the dialog.
+   Wait for confirmation that the new copy was saved before closing.
+
+The mock is off by default. Close the editor and run this from its folder
+in PowerShell to enable it for one launch.
+  & ".\N364 Offline.exe" --sysexdb-mock
+Select SysexDB Mock → Korg N264 → #26401 → Тестовый вход → Подтвердить код.
+Choose Получить для проверки to check the synthetic file, then Импортировать
+отдельно to open an independent document. The code is fictional. Do not enter
+it anywhere. Closing the catalog clears sign-in and preview, leaving the document
+open. Launch normally to turn the mock off.
+
+.PCG export
+Import one synthetic 69,416-byte KORG5 .PCG. Review edits, choose Export .PCG
+and pick an unused file name. The editor retains Global and both Drum sections
+and checks the saved copy. Existing files are never replaced. Discard any copy
+that fails verification. For mixed sources, reopen one supported original .PCG.
+Creating a new .PCG from a full pair without an original requires confirming
+empty Global and Drum sections. Cancel to leave the pair in its original format.
+Keep working files and original banks outside the application folder.
+
+Project license and required notice  •  licenses/project/LICENSE and NOTICE
+Electron  •  LICENSE and LICENSES.chromium.html
+React, React DOM, scheduler  •  licenses/react, licenses/react-dom, licenses/scheduler
+Independent project. No affiliation with Korg or SysexDB.

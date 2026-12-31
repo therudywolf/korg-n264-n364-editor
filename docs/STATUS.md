@@ -1,40 +1,49 @@
-# Status
+# Project status
 
-Stage: **alpha**, version `0.1.0` (`package.json`). There is no release, tag or installer yet; the app runs from source (Node 22.12 or newer, Electron 45). Licence: PolyForm Noncommercial 1.0.0 (source-available, not open source). Not affiliated with Korg.
+**0.1.0 alpha · source available** · [Quick start](../README.md) · [Roadmap](ROADMAP.md)
 
-## What works
+The desktop editor and the file-only build share one codebase. There is no
+published installer for this version. The license is
+[PolyForm Noncommercial 1.0.0](../LICENSE). See the [required notice](../NOTICE)
+and [third-party credits](../THIRD_PARTY_NOTICES.md).
 
-- Librarian for the 200 programs and 200 combinations of the Korg N264 and N364: search, rename, reorder, copy between banks, undo and redo, diff against the loaded state.
-- Files: `.syx`, KORG5 `.PCG` and `.EXL` open and save, CSV export of patch names. A saved `.syx` or `.PCG` is parsed again and logged as PASS or FAIL.
-- Program and combination editor with envelope graphs and 47 effect types; a parameter whose offset is not confirmed is locked instead of guessed.
-- MIDI: receiving Program, Combination and All-Data dumps, sending All-Data and waiting for the ACK, live edit with MIDI-learn, a SysEx monitor. The native MIDI addon is optional; without it the app works as a file librarian.
+## Working in the editor
 
-The README describes each of these in detail.
+- Browse up to 200 Programs and 200 Combinations. Search, rename, copy, reorder,
+  edit mapped parameters, compare with the loaded state and undo or redo edits.
+- Read and write SysEx, supported KORG5 PCG and EXL files. Export names as CSV.
+  A PCG export from one supported source keeps the 5,328 Global and Drum bytes,
+  verifies the result and requires a new filename. Read the
+  [PCG limits](SYSEXDB.md#editing-an-existing-pcg) before combining banks.
+- Open the [13 synthetic examples](SYSEXDB.md) without a network or account.
+  Inspect first, open an independent document, then transfer selected patches
+  with a preview and explicit replacement consent. Combi references keep their
+  original numbers. Check the destination Programs before replacing slots.
+- Try [simulated service access](SYSEXDB-SERVICE-MOCK.md) with
+  `npm run preview:mock`. It is disabled by default. There is no live service
+  client. Neither catalog sends patches to a MIDI device.
+- The standard editor retains optional MIDI support for dumps, live edits,
+  MIDI learn and the SysEx monitor. Launch with `npm run preview:offline`
+  to skip the MIDI service.
 
-## What is verified, and how
+## Evidence and limits
 
-| Check | Result |
+| Check | Scope |
 |---|---|
-| `npm test` (Vitest), Windows 11, Node 24.18 | 64 tests in 14 files, all passed, none skipped |
-| `npm run typecheck`, `npm run lint`, `npm run build` | clean |
-| CI | typecheck and tests on Linux; compile on macOS and Windows |
-| gitleaks 8.30.1 on the tree and the full history | no findings |
-| Protocol facts marked `confirmed` in [SYSEX.md](SYSEX.md) | checked by the author on a real N364 (framing, 7-bit packing, block sizes, All-Data layout, a few parameters); the captures themselves are not in the repository |
+| Local Vitest run | 426 passing tests in 31 files using synthetic inputs and test doubles |
+| TypeScript, ESLint, production build | Passed on Windows x64 |
+| `npm run check:guards` and `npm run check:service` | Built UI with isolated browser contexts and substitute Electron windows. Includes timeout boundaries, window loss, import, replacement consent, Undo and Redo |
+| [Continuous integration](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml) | Typecheck, lint and tests on Linux. Compile on macOS and Windows. Verify the file-only Windows package without launching it |
+| [Protocol confidence](SYSEX.md) | Earlier author measurements on an N364 cover framing, packing, sizes, All-Data layout and selected parameters. No new hardware validation for this revision |
 
-## Known limits
+The Windows package still needs a clean-machine test with native open/save
+dialogs, cancellation, write failure, readback and unchanged originals.
+Signing, notarization and installer testing are separate release steps.
 
-- The rest of the parameter map comes from Korg X3 documentation and is tagged `x3-crossref` or `todo`; it has not been checked on a real N364.
-- Saving a `.PCG` writes programs, combinations and their name directories; the Global and Drum sections are written as zeros. `patchPcgInPlace()` keeps them intact but is not wired to the UI and has no test yet.
-- Not verified: macOS builds (dmg, zip, signing), the NSIS installer, Linux, and a live N364 session with the current Electron 45 build.
-- The native MIDI addon ships as prebuilt binaries; building it from source was not tried.
-- The init program and init combination templates in `src/shared/korg/patchGen.ts` (164 and 136 bytes) were read from a Korg factory file; see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
-- `npm audit` reports advisories in build-time tooling (`tar` and `minimatch` inside electron-builder) that only matter when packaging.
+The map distinguishes measured parameters from X3 cross-references and
+unknowns. Unresolved offsets remain locked. Global and Drum editing, single-bank
+header details and host-initiated requests still need independent confirmation.
+New patches use empty parameters. Keep backups before testing on hardware.
 
-## Not done
-
-- No published release or installer; the roadmap is in [ROADMAP.md](ROADMAP.md).
-- Host-initiated dump requests, the Global and Drum dump formats and single-bank `0x4C` / `0x4D` header details still need captures from the synth.
-
-## Data kept outside git
-
-Korg factory data, hardware captures (`test/fixtures/`) and the third-party `pcg.h` are not redistributed and are listed in `.gitignore`.
+Factory banks, personal captures and third-party reference source files are
+excluded from the current source tree. Use original synthetic fixtures in tests.

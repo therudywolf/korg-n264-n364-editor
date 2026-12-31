@@ -10,7 +10,7 @@ module.exports = {
     'plugin:react-hooks/recommended',
   ],
   settings: { react: { version: 'detect' } },
-  ignorePatterns: ['out', 'dist', 'node_modules', '*.cjs'],
+  ignorePatterns: ['out', 'dist', '*-inputs', 'node_modules', '*.cjs'],
   rules: {
     '@typescript-eslint/no-explicit-any': 'off',
     '@typescript-eslint/no-var-requires': 'off',

@@ -1,5 +1,8 @@
 name: Release
 
+permissions:
+  contents: read
+
 # Builds installers when a version tag is pushed, e.g. `git tag v0.1.0 && git push --tags`.
 on:
   push:
@@ -20,11 +23,10 @@ jobs:
           node-version: 22
       - run: npm ci --no-audit --no-fund
       - name: Build & package (unsigned)
-        run: npm run dist
+        run: npm run dist -- --publish never
         env:
           # Skip macOS code-signing/notarization in CI (unsigned artifacts).
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
@@ -33,4 +35,4 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.exe
-          if-no-files-found: ignore
+          if-no-files-found: error

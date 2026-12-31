@@ -2250,6 +2250,121 @@ button.live-badge:focus-visible,
   max-width: none;
 }
 
+.devicebar .library-sources {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.devicebar .offline-catalog {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #b7eee5;
+  background: #193333;
+  border-color: #42756f;
+  font-weight: 600;
+}
+
+.devicebar .offline-catalog span {
+  color: #85d3c7;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.devicebar .offline-catalog:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #214443;
+}
+
+.devicebar .service-catalog {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #dce8ff;
+  background: #192b47;
+  border-color: #476997;
+  font-weight: 600;
+}
+
+.devicebar .service-catalog span {
+  color: #a6caff;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.devicebar .service-catalog:hover:not(:disabled) {
+  background: #203a61;
+  border-color: var(--accent);
+}
+
+.bank-document {
+  color-scheme: dark;
+}
+
+.bank-document .main {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
+.bank-document .library-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bank-document .synth-rack:not(.combi-rack) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bank-document .combi-rack {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.document-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 13px 20px;
+  background: linear-gradient(110deg, #173233, #20242b 60%);
+  border-bottom: 1px solid var(--line);
+}
+
+.document-source,
+.document-state {
+  display: grid;
+  gap: 2px;
+}
+
+.document-source strong {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.document-source span,
+.document-state span {
+  color: #b6c1cc;
+  font-size: 12px;
+}
+
+.document-state {
+  margin-left: auto;
+  text-align: right;
+}
+
+.document-mode {
+  color: #9de7d8;
+  border: 1px solid #39655d;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+
+.document-warning {
+  margin: 0;
+  padding: 8px 20px;
+  color: #ffd99c;
+  background: #332921;
+}
+
 /* ---------------------------------------------------------------------------
    Envelope card legend: title on its own line, one "stage ... value" row each.
    --------------------------------------------------------------------------- */

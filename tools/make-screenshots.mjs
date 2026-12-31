@@ -10,8 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import { makeDemoFrame } from './load-demo.mjs';
 import electron from 'electron';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,18 +22,8 @@ try {
   const buildRun = spawnSync('npm run build', { cwd: root, stdio: 'inherit', shell: true });
   if (buildRun.status !== 0) throw new Error('npm run build failed');
 
-  const bundle = join(tmp, 'demo-dump.mjs');
-  await build({
-    entryPoints: [join(root, 'tools', 'demo-dump.ts')],
-    bundle: true,
-    format: 'esm',
-    platform: 'node',
-    outfile: bundle,
-    logLevel: 'error',
-  });
-  const { buildDemoDump } = await import(pathToFileURL(bundle).href);
   const dumpFile = join(tmp, 'dump.json');
-  writeFileSync(dumpFile, JSON.stringify(buildDemoDump()));
+  writeFileSync(dumpFile, JSON.stringify(await makeDemoFrame()));
 
   mkdirSync(shots, { recursive: true });
   const run = spawnSync(electron, [join(root, 'tools', 'capture-main.cjs')], {

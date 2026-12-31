@@ -8,7 +8,17 @@ directories:
 
 files:
   - out/**/*
+  - '!out/licenses/**'
   - package.json
+
+extraResources:
+  - from: out/licenses
+    to: licenses
+    filter:
+      - LICENSE
+      - NOTICE
+      - THIRD_PARTY_NOTICES.md
+      - DEPENDENCIES.txt
 
 # The native MIDI addon must live outside the asar so it can be loaded at runtime.
 asarUnpack:

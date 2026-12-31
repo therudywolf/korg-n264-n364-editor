@@ -1,92 +1,102 @@
-# n364-editor-librarian
+# Korg N264/N364 Editor & Librarian
 
-**English** · [Русский](README.ru.md)
+**English** · [Русский](README.ru.md) · [Status](docs/STATUS.md) · [Changes](CHANGELOG.md)
 
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
-[![CI](https://github.com/therudywolf/n364-editor-librarian/actions/workflows/ci.yml/badge.svg)](https://github.com/therudywolf/n364-editor-librarian/actions/workflows/ci.yml)
+[![CI](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/therudywolf/korg-n264-n364-editor/actions/workflows/ci.yml)
+[![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-435baf)](LICENSE)
 
-Desktop MIDI editor and SysEx librarian for the Korg N264 and N364 workstations. It takes dumps from the synth over MIDI, edits programs and combinations, and keeps your patch library in files. Electron, React, a pure TypeScript SysEx core. Not affiliated with Korg.
+Edit Programs and Combinations, compare banks and keep a SysEx library for the
+Korg N264 and N364. Work from files without a synthesizer, or use the optional
+MIDI interface in the desktop editor. **Alpha · available from source.**
 
-![Program editor: library list, filter and amplitude envelopes, parameter list](docs/img/editor.png)
+![Program editor with library, envelopes and parameter controls](docs/img/editor.png)
 
-## Run it
+## What you can edit
 
-There is no release build yet, so you run it from source (Node 22.12 or newer, required by Electron 45):
+- Browse up to 200 Programs and 200 Combinations in banks A and B. Search,
+  rename, reorder, copy, revert and compare edits against the loaded version.
+- Edit parameters, envelopes, timbres and 47 effect types. Unverified controls
+  marked `todo` are locked. New patches start with zeroed parameters.
+- Read and write `.syx`, supported KORG5 `.PCG` and `.EXL` files. Export patch
+  names as CSV. Use `.syx` for a complete Program and Combi pair.
+- In the standard editor, receive dumps, inspect SysEx messages and use MIDI
+  learn or live edits for mapped parameters. `npm run preview` opens the built
+  editor with MIDI support. `npm run dev` runs the development version.
 
-```bash
-git clone https://github.com/therudywolf/n364-editor-librarian.git && cd n364-editor-librarian
+![Combinations and the bank librarian](docs/img/librarian.png)
+
+**Keep the original file.** For a supported 69,416-byte PCG, open one file at
+a time and export to a new name. The editor preserves Global and both Drum
+sections and verifies the copy. A new container without those sections
+requires confirmation. Combi program numbers stay unchanged when you move a
+patch, so check the references. All-Data in the catalog is preview-only.
+[File limits and transfer rules](docs/SYSEXDB.md#editing-an-existing-pcg)
+
+## What stays out of Git
+
+Keep factory and personal banks, device captures, third-party manuals, `pcg.h`,
+`.env` files and logs out of the repository. Tests generate examples in memory.
+Dependencies and build output stay under `node_modules/`, `out/` and `dist/`.
+
+## Try it without hardware
+
+Use Node.js 22.12 or newer and npm. The first command downloads the source.
+Installation uses the lockfile and obtains the Electron runtime.
+
+```sh
+git clone https://github.com/therudywolf/korg-n264-n364-editor.git
+cd korg-n264-n364-editor
 npm ci
-npm run dev          # the app, with hot reload
+npm run build
+npm run preview:offline
 ```
 
-The native MIDI addon `@julusian/midi` is optional: without it the app still opens and works as a file librarian. Unsigned installers: `npm run dist:win`, `npm run dist:mac` (see below what was tried).
+1. Choose **SysexDB Offline** beside **Import**, then **Polar Drift**.
+   The 13 examples are generated locally. No account or network is needed.
+2. Select **Открыть в редакторе** (open in editor), then **Открыть документ**
+   (open document). Edit the new document without changing your library.
+3. Check one patch, choose **Review transfer** and compare the target slot.
+   **Add** inserts a patch. **Replace** requires explicit consent. Close the
+   catalog to undo or redo the whole transfer in the main editor.
+4. **Save copy…** saves the separate bank. **Export Library** writes the
+   current library. Neither operation sends data to the instrument.
 
-## What it does
+For a browser-only preview, open `out/catalog/index.html` after building.
+For the optional simulated sign-in, run `npm run preview:mock`. This adds
+**SysexDB Mock** for one launch and forces file mode. The service is simulated
+in memory. There is no live SysexDB connection. [Catalog guide](docs/SYSEXDB.md)
 
-- **Librarian.** Lists the 200 programs and 200 combinations by name in banks A and B (A00–A99, B00–B99). Search, drag-and-drop reorder, rename, duplicate, copy between banks, revert, undo and redo, a diff against the loaded state.
-- **Files.** Opens and saves `.syx`, KORG5 `.PCG` and `.EXL`; exports patch names as CSV. A saved `.syx` or `.PCG` is parsed again and logged as PASS or FAIL.
-- **Editor.** Tabs General, OSC, Pitch, Filter, Amp, LFO, Effects for programs; Timbres and Zones for combinations; Global for an All-Data dump. 47 effect types, draggable envelope graphs. A parameter whose offset is not confirmed (`todo`) is locked, not guessed.
-- **Device.** Receives Program (`0x4C`), Combination (`0x4D`) and All-Data (`0x50`) dumps, sends All-Data back and waits for the `0x23` ACK. Live edit sends Parameter Change (`0x41`); MIDI-learn binds numbers the synth does not document. A SysEx monitor shows the traffic.
+## Checks and development
 
-![Librarian: combinations in bank B, timbre view](docs/img/librarian.png)
-
-<details>
-<summary>Details: file checks, live edit, what was verified on a real N364</summary>
-
-- After a library is saved as `.syx` or `.PCG`, the app parses the written bytes again; an All-Data export logs a re-parse summary; `.EXL` and CSV files are not re-checked.
-- Each parameter carries a confidence tag: `confirmed`, `x3-crossref` or `todo`. Enum lists, signed bipolar controls and the `todo` lock follow from it.
-- Live edit sends Parameter Change (`0x41`) for the controls that have a realtime number. For the others, MIDI-learn binds the number from what the synth transmits when you turn the knob. New (an init patch) and Randomize are in the toolbar; Ctrl/Cmd+Z undoes.
-- How much of the protocol was checked on a real N364 is in [docs/SYSEX.md](docs/SYSEX.md), tag by tag. In short: framing, 7-bit packing, the name at offset 0, the 164-byte program and 136-byte combination blocks, the All-Data layout, signed values and a few parameters (octaves, OSC2 detune, VDF cutoff, VDA level, VDA EG attack time, the global master tune) are confirmed by the author on the synth. The rest of the parameter map comes from the Korg X3 documentation and Peter Lazarus' `pcg.h` and is tagged `x3-crossref`.
-- Saving a `.PCG` writes programs, combinations and their name directories; the Global and Drum sections are written as zeros. `patchPcgInPlace()` in `src/shared/library/pcgFile.ts` is meant to keep them byte-identical (it has no test yet), but the UI does not call it.
-
-</details>
-
-## What is not here
-
-- **Korg data.** The factory preload, the manuals and the author's hardware captures are not redistributed; `test/fixtures/` is in `.gitignore`. `npm run fixtures:fetch` downloads Korg's public preload zip into `test/fixtures/public/`.
-- **Test data.** The 64 tests need none of it. Only `scripts/smoke.cjs` (a hidden-window launch check of the built app, run with Electron) reads an All-Data dump of your own from `test/fixtures/hw/n364-alldata-dump.syx`.
-- **Installers.** No release is published. Tried: a Windows `--dir` build. Not tried: the NSIS installer, macOS, Linux.
-
-## Repository layout
-
-| Path | What |
-| ---- | ---- |
-| `src/shared/korg` | pure SysEx core: framing, packing, checksum, parsers, parameter map |
-| `src/shared/library` | `.syx`, `.PCG` and `.EXL` files |
-| `src/main` | Electron main: MIDI service, IPC, file dialogs |
-| `src/preload` | allow-list `window.api` bridge |
-| `src/renderer` | React UI: device bar, library, editor, monitor |
-| `docs/` | [SYSEX](docs/SYSEX.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [ROADMAP](docs/ROADMAP.md), [CONTRIBUTING](docs/CONTRIBUTING.md), [ADR](docs/adr), research notes in Russian ([docs/research](docs/research)) |
-| `test/` | Vitest specs |
-| `tools/` | `npm run screenshots` rebuilds the pictures in `docs/img/` from the built app and generated demo patches |
-
-The protocol in one line: `F0 42 3n 35 <func> … F7`, Korg `0x42`, model `0x35` (shared with the X2, X3 and X5), bulk payloads packed in Korg's 7-bit scheme.
-
-## Checks
-
-```bash
+```sh
 npm run typecheck
-npm test             # 64 tests in 14 files, about a second
+npm test
 npm run lint
-npm run build        # main, preload and renderer into out/
+npm run build
 ```
 
-[CI](.github/workflows/ci.yml) runs typecheck and tests on Linux and compiles on macOS and Windows. Changes: [CHANGELOG.md](CHANGELOG.md). State of the project: [docs/STATUS.md](docs/STATUS.md).
+The [test suite](test) has 426 tests across 31 files. It uses synthetic data
+and window doubles. No hardware, real banks or accounts are required.
+[Additional offline checks](docs/SYSEXDB.md#standalone-build-and-checks)
+exercise the built editor. On Windows x64, `npm run package:offline` builds
+a portable folder locally. No signed installer is offered here.
 
-## Licence
+| Area | Source and notes |
+|---|---|
+| Protocol and file formats | [Core](src/shared/korg) · [Files](src/shared/library) · [SysEx reference](docs/SYSEX.md) |
+| Desktop | [Main](src/main) · [Preloads](src/preload) · [Interface](src/renderer) · [Architecture](docs/ARCHITECTURE.md) |
+| Catalog | [Validation](src/shared/sysexdb) · [Window isolation](src/main/sysexdb) · [Mock walkthrough](docs/SYSEXDB-SERVICE-MOCK.md) |
+| Project | [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Security](SECURITY.md) |
 
-[PolyForm Noncommercial License 1.0.0](LICENSE). The source is available, but this is not an open-source licence.
+## License and credits
 
-- You may run, read, change, fork and share it for any noncommercial purpose: personal use, study, hobby projects, research, and use by charities, schools, public research bodies and government institutions.
-- Keep the licence text and the notice from [NOTICE](NOTICE) with every copy and with the changes you share: `Required Notice: Copyright (c) 2026 Rudy Wolf (https://github.com/therudywolf)`.
-- Commercial use needs the author's written permission: selling it, putting it into a paid product or service, using it for a company's business.
+Copyright © 2026 [Rudy Wolf](https://github.com/therudywolf).
+Source available under [PolyForm Noncommercial 1.0.0](LICENSE).
+Keep the license and [required notice](NOTICE) with copies. Contact the author
+for commercial use. [Third-party notices](THIRD_PARTY_NOTICES.md).
 
-[LICENSE](LICENSE) is the text that counts; this summary is not legal advice. Third-party components keep their own licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
-
-## Sources
-
-Built from public documentation and the author's own SysEx captures; the list is in [docs/research/materials_index_RU.md](docs/research/materials_index_RU.md) and at the end of [docs/SYSEX.md](docs/SYSEX.md). The parameter tables (offsets, ranges, effect layouts) were transcribed by hand from `pcg.h` (Peter Lazarus, via Pitstop) and cross-checked against the Korg X3 documentation and the JSynthLib X3 driver (GPL): only protocol facts were taken, and no file of these projects is in this repository. Korg, N264 and N364 are trademarks of Korg Inc.
-
-## Security
-
-See [SECURITY.md](SECURITY.md).
+The parameter map uses protocol facts from the Korg documentation, Peter
+Lazarus' `pcg.h`, the JSynthLib X3 driver and the author's measurements.
+See [research notes](docs/research) for sources. The current tree contains
+no factory banks, hardware captures or manuals. Korg, N264 and N364 are
+trademarks of Korg Inc. This project is independent of Korg and SysexDB.

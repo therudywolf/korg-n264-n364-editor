@@ -4,7 +4,14 @@ node_modules/
 # Build output
 out/
 dist/
+/*-inputs/
 *.tsbuildinfo
+*.bundle
+*.zip
+*.7z
+*.dmg
+*.exe
+*.bin
 
 # Logs
 *.log
@@ -22,6 +29,13 @@ Thumbs.db
 coverage/
 
 # Local, machine-specific dev helpers and any secrets (never commit)
+/HANDOFF.md
+/.codex/
+/.agents/
+/AGENTS.md
+/.claude/
+/CLAUDE.md
+secrets.*
 *.local
 *.local.syx
 .env*
@@ -29,8 +43,13 @@ coverage/
 _*.ps1
 
 # Korg factory data and hardware captures are NOT redistributed (copyright).
-# Put them under test/fixtures/ locally to run the integration tests + smoke.
+# Unit tests generate synthetic data. Keep personal files out of all source folders.
 test/fixtures/
+*.[sS][yY][xX]
+*.[eE][xX][lL]
+*.[pP][cC][gG]
+*.[mM][iI][dD]
+*.[mM][iI][dD][iI]
 # Third-party pcg.h (Peter Lazarus): read it locally, do not commit it.
 pcg.h
 docs/research/pcg_h/

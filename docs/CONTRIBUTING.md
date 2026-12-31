@@ -4,19 +4,24 @@
 
 ```bash
 npm ci             # needs Node 22.12+ (see .nvmrc)
-npm run dev        # launch the app with hot reload
+npm run build
+npm run preview:offline  # file mode without MIDI
+# npm run dev            # development mode with MIDI support
 ```
 
 ## Checks (run before every commit)
 
 ```bash
 npm run typecheck  # tsc --noEmit
-npm test           # vitest (pure core)
-npm run lint       # eslint (non-gating but keep it clean)
-npm run format     # prettier --write
+npm test           # protocol, files, catalog, IPC and window doubles
+npm run lint
+npm run build
 ```
 
-CI runs `typecheck` + `test` on Linux and compiles on macOS + Windows.
+Check formatting on the files you changed. CI runs typecheck, lint and tests
+on Linux, compiles on macOS and Windows, and checks the Windows file-only
+package. See [additional offline checks](SYSEXDB.md#standalone-build-and-checks)
+for the optional browser driver and native test requirements.
 
 ## Conventions
 
@@ -29,7 +34,8 @@ CI runs `typecheck` + `test` on Linux and compiles on macOS + Windows.
   (see [SYSEX.md](SYSEX.md)). Do not silently promote a guess to `confirmed`
   without a fixture or hardware check.
 - **Tests for core changes** — anything touching packing/checksum/framing/parsing
-  needs a test, ideally backed by a real fixture.
+  needs an original synthetic regression test. Keep factory banks, user files,
+  device captures, client credentials and third-party reference sources out of Git.
 - Commit style: short imperative subject (`feat:`, `fix:`, `docs:`, `test:`),
   English.
 
@@ -39,7 +45,8 @@ CI runs `typecheck` + `test` on Linux and compiles on macOS + Windows.
 2. Diff the decoded (`unpackKorg`) payload to find the byte that changed.
 3. Add/adjust the entry in `PROGRAM_PARAMS` with the offset, range, and (if it
    responds to realtime edits) its `change` number; set `confidence: 'confirmed'`.
-4. Add a fixture-backed test.
+4. Add a synthetic test with the same structure and document the evidence
+   without including the capture.
 
 ## Licensing
 

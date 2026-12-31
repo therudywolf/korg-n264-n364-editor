@@ -6,13 +6,40 @@ Dates before December 2026 refer to private development; the public history star
 
 ## [Unreleased]
 
-### Changed
+### 2026-12-31 · Offline bank editing
+
+- Added an offline catalog with 13 synthetic examples, strict whole-file
+  validation, isolated preview and editable bank documents. All-Data remains
+  preview-only. A second catalog simulates service access only when explicitly
+  enabled with `--sysexdb-mock`.
+- Added selected-patch transfer with a destination preview, replacement
+  consent and a single Undo/Redo step. Opening a document leaves the library
+  untouched. Import and file export do not transmit data to an instrument.
+- Fixed KORG5 PCG export. A supported source retains all 5,328 Global and
+  Drum bytes. Saving requires a new file, a consistent layout and readback
+  verification. Both editor windows distinguish write failure from cancellation.
+- Replaced factory-derived initializers with blank parameters and removed the
+  factory fixture downloader. Both visual tools now share a synthetic demo
+  generator. Added synthetic regression coverage.
+- Integrated the documentation and attribution updates from #1. Updated
+  build dependencies in #3 and #4. Both desktop and portable builds carry
+  license texts. Windows CI verifies the file-only package. Version tags
+  build unsigned artifacts for review without publishing a release.
+- To disable the simulation, restart without its flag. For a source rollback,
+  use the previous main revision in a separate checkout and retain your
+  originals. Older PCG export can discard Global and Drum data.
+- Next release check is a clean Windows x64 run with native file dialogs and
+  synthetic banks. See [status and limits](docs/STATUS.md).
+
+### Earlier changes
 
 - Licence: PolyForm Noncommercial 1.0.0 (source-available) replaces the MIT licence of the early development copies (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`). Nothing was released or tagged under MIT.
 - README in English and Russian, rewritten against the code; `docs/STATUS.md` describes what works and what is verified.
 - CI and release workflows install with `npm ci` (the lockfile is committed).
 - Dependencies updated to clear the Dependabot alerts: Electron 31 to 45, electron-builder 24 to 26, electron-vite 2 to 3, Vite 5 to 6, Vitest 1 to 4. Node 22.12 or newer is required.
-- `overrides` in `package.json` move `minimatch` to 11.0.8 or newer (under `app-builder-lib`, `@electron/universal` and `@typescript-eslint/typescript-estree`, with the old 3.x and 5.x copies kept for `@electron/asar`, `glob`, `dir-compare` and `filelist`) and `tar` (inside `app-builder-lib`) to 8.0.2 or newer; the lockfile is the same under npm 10 and npm 11, closing the `minimatch` and most `tar` advisories. `tar` under `node-gyp` stays on 7.x because node-gyp 12 and 13 call the tar 7 API. `esbuild` is now listed in devDependencies (the screenshot script imports it).
+- The lockfile and npm overrides cover `minimatch`, `tar` (including 8.1.2
+  for `node-gyp`), `semver` and `http-cache-semantics`. The screenshot tool
+  uses the declared `esbuild` development dependency.
 
 ### Fixed
 
@@ -26,6 +53,9 @@ Dates before December 2026 refer to private development; the public history star
 - `scripts/init-git.sh` and `scripts/init-git.ps1` (one-time scaffolding scripts).
 - Links to unofficial copies of the Korg service manual from the research index.
 
-## [0.1.0] - not released yet
+## Initial 0.1.0 development baseline
 
-The first version in this repository (3 December 2026), `version` in `package.json`; no tag and no installer yet. SysEx core (framing, Korg 7-bit packing, checksum, parsers, parameter map with confidence tags), librarian and editor UI, `.syx`, `.PCG`, `.EXL` and CSV import and export, All-Data send with ACK handling, live edit with MIDI-learn, SysEx monitor, 64 unit tests.
+The first public source revision in December 2026 included the SysEx core,
+program and combination editors, file librarian, All-Data send with ACK,
+MIDI learn, the monitor and 64 unit tests. The package version identifies
+a development build. No installer was published for this baseline.

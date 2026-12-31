@@ -2,6 +2,8 @@
 
 import { contextBridge, ipcRenderer } from 'electron';
 import { Channels, Events } from '../shared/ipc';
+import { mockSwitch } from '../shared/sysexdb/service';
+import type { TransferMessage } from '../shared/sysexdb/desktop';
 import type {
   RendererApi,
   IncomingMidi,
@@ -11,8 +13,19 @@ import type {
 } from '../shared/ipc';
 
 const api: RendererApi = {
+  onTransfer: (cb) => {
+    const listener = (_event: unknown, message: TransferMessage) => cb(message);
+    ipcRenderer.on(Events.transfer, listener);
+    return () => ipcRenderer.removeListener(Events.transfer, listener);
+  },
+  replyToTransfer: (id, answer) => ipcRenderer.invoke(Channels.transferReply, id, answer),
+  openOfflineCatalog: () => ipcRenderer.invoke(Channels.openOfflineCatalog),
+  ...(typeof process !== 'undefined' && process.argv?.includes(mockSwitch)
+    ? { openServiceMock: () => ipcRenderer.invoke(Channels.openServiceMock) }
+    : {}),
   listPorts: () => ipcRenderer.invoke(Channels.midiListPorts),
   openInput: (index) => ipcRenderer.invoke(Channels.midiOpenInput, index),
+  closeInput: () => ipcRenderer.invoke(Channels.midiCloseInput),
   openOutput: (index) => ipcRenderer.invoke(Channels.midiOpenOutput, index),
   closePorts: () => ipcRenderer.invoke(Channels.midiClose),
   send: (bytes) => ipcRenderer.invoke(Channels.midiSend, bytes),
